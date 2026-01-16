@@ -20,9 +20,7 @@ interface LayoutProps {
 }
 
 const navItems = [
-  { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
   { path: '/scanner', icon: QrCode, label: 'Scanner' },
-  { path: '/employees', icon: Users, label: 'Funcionários' },
   { path: '/history', icon: ClipboardList, label: 'Histórico' },
 ];
 

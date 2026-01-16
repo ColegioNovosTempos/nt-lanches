@@ -9,7 +9,9 @@ import {
   CheckCircle,
   Clock,
   Sun,
-  Moon
+  Moon,
+  Plus,
+  Trash2
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
@@ -27,15 +29,33 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useToast } from '@/hooks/use-toast';
-import { Employee, Period } from '@/types';
+import { Employee, Period, Withdrawal } from '@/types';
 
 export default function AdminEmployees() {
   const [employees, setEmployees] = useLocalStorage<Employee[]>('employees', []);
+  const [withdrawals, setWithdrawals] = useLocalStorage<Withdrawal[]>('withdrawals', []);
   const [searchTerm, setSearchTerm] = useState('');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [newEmployee, setNewEmployee] = useState({
+    name: '',
+    registration: '',
+    department: '',
+  });
   const { toast } = useToast();
 
   const filteredEmployees = employees.filter(
@@ -44,6 +64,57 @@ export default function AdminEmployees() {
       e.registration.includes(searchTerm) ||
       e.department.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const handleAddEmployee = () => {
+    if (!newEmployee.name || !newEmployee.registration || !newEmployee.department) {
+      toast({
+        title: 'Erro',
+        description: 'Preencha todos os campos',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (employees.some((e) => e.registration === newEmployee.registration)) {
+      toast({
+        title: 'Erro',
+        description: 'Já existe um funcionário com esta matrícula',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const employee: Employee = {
+      id: crypto.randomUUID(),
+      name: newEmployee.name.trim(),
+      registration: newEmployee.registration.trim(),
+      department: newEmployee.department.trim(),
+      qrCode: `EMP-${newEmployee.registration}-${Date.now()}`,
+      canWithdraw: true,
+      allowedPeriods: ['morning', 'afternoon'],
+      createdAt: new Date(),
+    };
+
+    setEmployees([...employees, employee]);
+    setNewEmployee({ name: '', registration: '', department: '' });
+    setAddDialogOpen(false);
+    
+    toast({
+      title: 'Funcionário cadastrado!',
+      description: `${employee.name} foi adicionado com sucesso`,
+    });
+  };
+
+  const handleDeleteEmployee = (id: string) => {
+    const employee = employees.find((e) => e.id === id);
+    setEmployees(employees.filter((e) => e.id !== id));
+    setWithdrawals(withdrawals.filter((w) => w.employeeId !== id));
+    
+    toast({
+      title: 'Funcionário removido',
+      description: `${employee?.name} foi removido do sistema`,
+    });
+  };
 
   const handleEditEmployee = (employee: Employee) => {
     setEditingEmployee({ ...employee });
@@ -115,6 +186,14 @@ export default function AdminEmployees() {
               </div>
             </div>
           </div>
+          
+          <Button 
+            onClick={() => setAddDialogOpen(true)}
+            className="gradient-primary text-primary-foreground shadow-button gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            Novo Funcionário
+          </Button>
         </div>
 
         {/* Search */}
@@ -194,6 +273,31 @@ export default function AdminEmployees() {
                         <Edit className="h-4 w-4 mr-1" />
                         Editar
                       </Button>
+                      
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="destructive" size="sm">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Remover funcionário?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Esta ação não pode ser desfeita. O funcionário {employee.name} e todo seu histórico de retiradas serão removidos.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDeleteEmployee(employee.id)}
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            >
+                              Remover
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </div>
                 </CardContent>
@@ -364,6 +468,53 @@ export default function AdminEmployees() {
               <Button onClick={handleSaveEmployee} className="gradient-primary text-primary-foreground">
                 <CheckCircle className="h-4 w-4 mr-2" />
                 Salvar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Add Employee Dialog */}
+        <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="font-display">Cadastrar Funcionário</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Nome completo</Label>
+                <Input
+                  id="name"
+                  placeholder="Digite o nome"
+                  value={newEmployee.name}
+                  onChange={(e) => setNewEmployee({ ...newEmployee, name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="registration">Matrícula</Label>
+                <Input
+                  id="registration"
+                  placeholder="Ex: 12345"
+                  value={newEmployee.registration}
+                  onChange={(e) => setNewEmployee({ ...newEmployee, registration: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="department">Departamento</Label>
+                <Input
+                  id="department"
+                  placeholder="Ex: Administração"
+                  value={newEmployee.department}
+                  onChange={(e) => setNewEmployee({ ...newEmployee, department: e.target.value })}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setAddDialogOpen(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleAddEmployee} className="gradient-primary text-primary-foreground">
+                <Plus className="h-4 w-4 mr-2" />
+                Cadastrar
               </Button>
             </DialogFooter>
           </DialogContent>
