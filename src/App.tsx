@@ -3,10 +3,15 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AdminProvider } from "@/contexts/AdminContext";
+import { AdminGuard } from "@/components/AdminGuard";
 import Dashboard from "./pages/Dashboard";
 import Scanner from "./pages/Scanner";
 import Employees from "./pages/Employees";
 import History from "./pages/History";
+import Admin from "./pages/Admin";
+import AdminEmployees from "./pages/AdminEmployees";
+import AdminSettings from "./pages/AdminSettings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -14,16 +19,42 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/scanner" element={<Scanner />} />
-          <Route path="/employees" element={<Employees />} />
-          <Route path="/history" element={<History />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <AdminProvider>
+          <Toaster />
+          <Sonner />
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/scanner" element={<Scanner />} />
+            <Route path="/employees" element={<Employees />} />
+            <Route path="/history" element={<History />} />
+            <Route 
+              path="/admin" 
+              element={
+                <AdminGuard>
+                  <Admin />
+                </AdminGuard>
+              } 
+            />
+            <Route 
+              path="/admin/employees" 
+              element={
+                <AdminGuard>
+                  <AdminEmployees />
+                </AdminGuard>
+              } 
+            />
+            <Route 
+              path="/admin/settings" 
+              element={
+                <AdminGuard>
+                  <AdminSettings />
+                </AdminGuard>
+              } 
+            />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AdminProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

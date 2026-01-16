@@ -1,0 +1,374 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { 
+  ArrowLeft, 
+  Search, 
+  UserCog,
+  Edit,
+  Ban,
+  CheckCircle,
+  Clock,
+  Sun,
+  Moon
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Layout } from '@/components/Layout';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useToast } from '@/hooks/use-toast';
+import { Employee, Period } from '@/types';
+
+export default function AdminEmployees() {
+  const [employees, setEmployees] = useLocalStorage<Employee[]>('employees', []);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const { toast } = useToast();
+
+  const filteredEmployees = employees.filter(
+    (e) =>
+      e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      e.registration.includes(searchTerm) ||
+      e.department.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const handleEditEmployee = (employee: Employee) => {
+    setEditingEmployee({ ...employee });
+    setEditDialogOpen(true);
+  };
+
+  const handleSaveEmployee = () => {
+    if (!editingEmployee) return;
+
+    setEmployees(employees.map(e => 
+      e.id === editingEmployee.id ? editingEmployee : e
+    ));
+    
+    setEditDialogOpen(false);
+    setEditingEmployee(null);
+    
+    toast({
+      title: 'Funcionário atualizado!',
+      description: `${editingEmployee.name} foi atualizado com sucesso.`,
+    });
+  };
+
+  const toggleCanWithdraw = (employeeId: string) => {
+    setEmployees(employees.map(e => {
+      if (e.id === employeeId) {
+        const newStatus = !e.canWithdraw;
+        toast({
+          title: newStatus ? 'Funcionário liberado' : 'Funcionário bloqueado',
+          description: `${e.name} ${newStatus ? 'pode' : 'não pode'} retirar lanche.`,
+        });
+        return { ...e, canWithdraw: newStatus };
+      }
+      return e;
+    }));
+  };
+
+  const handlePeriodChange = (period: Period, checked: boolean) => {
+    if (!editingEmployee) return;
+    
+    const newPeriods = checked 
+      ? [...editingEmployee.allowedPeriods, period]
+      : editingEmployee.allowedPeriods.filter(p => p !== period);
+    
+    setEditingEmployee({ ...editingEmployee, allowedPeriods: newPeriods });
+  };
+
+  return (
+    <Layout>
+      <div className="space-y-6 pb-20 md:pb-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link to="/admin">
+              <Button variant="ghost" size="icon">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <div className="flex items-center gap-3">
+              <div className="rounded-xl bg-primary/10 p-3">
+                <UserCog className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="font-display text-2xl font-bold text-foreground">
+                  Gerenciar Funcionários
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  {employees.length} funcionários cadastrados
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome, matrícula ou departamento..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+
+        {/* Employees List */}
+        <div className="space-y-3">
+          {filteredEmployees.map((employee, index) => (
+            <motion.div
+              key={employee.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.05 }}
+            >
+              <Card className={`${!employee.canWithdraw ? 'border-destructive/30 bg-destructive/5' : ''}`}>
+                <CardContent className="p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="font-semibold">{employee.name}</h3>
+                        {!employee.canWithdraw && (
+                          <Badge variant="destructive" className="text-xs">
+                            <Ban className="h-3 w-3 mr-1" />
+                            Bloqueado
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {employee.registration} • {employee.department}
+                      </p>
+                      <div className="flex gap-2 mt-2">
+                        {employee.allowedPeriods.includes('morning') && (
+                          <Badge variant="secondary" className="text-xs">
+                            <Sun className="h-3 w-3 mr-1" />
+                            Manhã
+                          </Badge>
+                        )}
+                        {employee.allowedPeriods.includes('afternoon') && (
+                          <Badge variant="secondary" className="text-xs">
+                            <Moon className="h-3 w-3 mr-1" />
+                            Tarde
+                          </Badge>
+                        )}
+                        {employee.specialSchedule && (
+                          <Badge variant="outline" className="text-xs">
+                            <Clock className="h-3 w-3 mr-1" />
+                            {employee.specialSchedule.startTime} - {employee.specialSchedule.endTime}
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={employee.canWithdraw}
+                          onCheckedChange={() => toggleCanWithdraw(employee.id)}
+                        />
+                        <span className="text-xs text-muted-foreground">
+                          {employee.canWithdraw ? 'Liberado' : 'Bloqueado'}
+                        </span>
+                      </div>
+                      
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleEditEmployee(employee)}
+                      >
+                        <Edit className="h-4 w-4 mr-1" />
+                        Editar
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          ))}
+
+          {filteredEmployees.length === 0 && (
+            <div className="text-center py-12">
+              <UserCog className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground">Nenhum funcionário encontrado</p>
+            </div>
+          )}
+        </div>
+
+        {/* Edit Dialog */}
+        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="font-display">Editar Funcionário</DialogTitle>
+            </DialogHeader>
+            
+            {editingEmployee && (
+              <div className="space-y-6 py-4">
+                {/* Basic Info */}
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Nome</Label>
+                    <Input
+                      value={editingEmployee.name}
+                      onChange={(e) => setEditingEmployee({ ...editingEmployee, name: e.target.value })}
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Matrícula</Label>
+                      <Input
+                        value={editingEmployee.registration}
+                        onChange={(e) => setEditingEmployee({ ...editingEmployee, registration: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Departamento</Label>
+                      <Input
+                        value={editingEmployee.department}
+                        onChange={(e) => setEditingEmployee({ ...editingEmployee, department: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Permissions */}
+                <div className="space-y-4">
+                  <Label className="text-base font-semibold">Permissões</Label>
+                  
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label>Pode retirar lanche</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Ativar/desativar retirada de lanche
+                      </p>
+                    </div>
+                    <Switch
+                      checked={editingEmployee.canWithdraw}
+                      onCheckedChange={(checked) => 
+                        setEditingEmployee({ ...editingEmployee, canWithdraw: checked })
+                      }
+                    />
+                  </div>
+                </div>
+
+                {/* Periods */}
+                <div className="space-y-4">
+                  <Label className="text-base font-semibold">Períodos Permitidos</Label>
+                  
+                  <div className="flex gap-6">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="morning"
+                        checked={editingEmployee.allowedPeriods.includes('morning')}
+                        onCheckedChange={(checked) => handlePeriodChange('morning', checked as boolean)}
+                      />
+                      <Label htmlFor="morning" className="flex items-center gap-1">
+                        <Sun className="h-4 w-4" />
+                        Manhã
+                      </Label>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="afternoon"
+                        checked={editingEmployee.allowedPeriods.includes('afternoon')}
+                        onCheckedChange={(checked) => handlePeriodChange('afternoon', checked as boolean)}
+                      />
+                      <Label htmlFor="afternoon" className="flex items-center gap-1">
+                        <Moon className="h-4 w-4" />
+                        Tarde
+                      </Label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Special Schedule */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="text-base font-semibold">Horário Especial</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Definir horário personalizado para este funcionário
+                      </p>
+                    </div>
+                    <Switch
+                      checked={!!editingEmployee.specialSchedule}
+                      onCheckedChange={(checked) => 
+                        setEditingEmployee({ 
+                          ...editingEmployee, 
+                          specialSchedule: checked ? { startTime: '08:00', endTime: '17:00' } : undefined 
+                        })
+                      }
+                    />
+                  </div>
+                  
+                  {editingEmployee.specialSchedule && (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Início</Label>
+                        <Input
+                          type="time"
+                          value={editingEmployee.specialSchedule.startTime}
+                          onChange={(e) => 
+                            setEditingEmployee({ 
+                              ...editingEmployee, 
+                              specialSchedule: { 
+                                ...editingEmployee.specialSchedule!, 
+                                startTime: e.target.value 
+                              } 
+                            })
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Fim</Label>
+                        <Input
+                          type="time"
+                          value={editingEmployee.specialSchedule.endTime}
+                          onChange={(e) => 
+                            setEditingEmployee({ 
+                              ...editingEmployee, 
+                              specialSchedule: { 
+                                ...editingEmployee.specialSchedule!, 
+                                endTime: e.target.value 
+                              } 
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+            
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleSaveEmployee} className="gradient-primary text-primary-foreground">
+                <CheckCircle className="h-4 w-4 mr-2" />
+                Salvar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </Layout>
+  );
+}
