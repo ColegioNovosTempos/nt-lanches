@@ -5,7 +5,10 @@ import {
   LogOut, 
   Shield,
   Clock,
-  UserCog
+  UserCog,
+  LayoutDashboard,
+  TrendingUp,
+  Coffee
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
@@ -13,7 +16,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { useAdmin } from '@/contexts/AdminContext';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { Employee, Withdrawal } from '@/types';
+import { Employee, Withdrawal, DailyStats } from '@/types';
+import { format, isToday } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 export default function Admin() {
   const { logout } = useAdmin();
@@ -26,17 +31,31 @@ export default function Admin() {
     navigate('/');
   };
 
+  // Calculate today's stats
+  const todayStats: DailyStats = withdrawals
+    .filter((w) => isToday(new Date(w.date)))
+    .reduce(
+      (acc, w) => ({
+        total: acc.total + 1,
+        bebida: acc.bebida + (w.mealType === 'bebida' ? 1 : 0),
+        comestivel: acc.comestivel + (w.mealType === 'comestivel' ? 1 : 0),
+        completo: acc.completo + (w.mealType === 'completo' ? 1 : 0),
+      }),
+      { total: 0, bebida: 0, comestivel: 0, completo: 0 }
+    );
+
   const stats = {
     totalEmployees: employees.length,
     activeEmployees: employees.filter(e => e.canWithdraw).length,
     blockedEmployees: employees.filter(e => !e.canWithdraw).length,
     totalWithdrawals: withdrawals.length,
+    todayWithdrawals: todayStats.total,
   };
 
   const adminCards = [
     {
       title: 'Gerenciar Funcionários',
-      description: 'Editar permissões, horários e status de retirada',
+      description: 'Cadastrar, editar permissões e horários',
       icon: UserCog,
       href: '/admin/employees',
       color: 'text-primary',
@@ -44,11 +63,19 @@ export default function Admin() {
     },
     {
       title: 'Configurações do Sistema',
-      description: 'Horários de período, regras de bloqueio e PIN',
+      description: 'Horários de período, regras e PIN',
       icon: Settings,
       href: '/admin/settings',
       color: 'text-accent',
       bgColor: 'bg-accent/10',
+    },
+    {
+      title: 'Dashboard Completo',
+      description: 'Estatísticas e visão geral do sistema',
+      icon: LayoutDashboard,
+      href: '/admin/dashboard',
+      color: 'text-info',
+      bgColor: 'bg-info/10',
     },
   ];
 
@@ -146,12 +173,26 @@ export default function Admin() {
           <Card className="gradient-card shadow-card">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-warning/10 p-2">
+                  <Coffee className="h-5 w-5 text-warning" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{stats.todayWithdrawals}</p>
+                  <p className="text-xs text-muted-foreground">Retiradas Hoje</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="gradient-card shadow-card">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
                 <div className="rounded-lg bg-info/10 p-2">
-                  <Clock className="h-5 w-5 text-info" />
+                  <TrendingUp className="h-5 w-5 text-info" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold">{stats.totalWithdrawals}</p>
-                  <p className="text-xs text-muted-foreground">Retiradas Total</p>
+                  <p className="text-xs text-muted-foreground">Total Histórico</p>
                 </div>
               </div>
             </CardContent>
@@ -159,7 +200,7 @@ export default function Admin() {
         </motion.div>
 
         {/* Admin Cards */}
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid md:grid-cols-3 gap-6">
           {adminCards.map((card, index) => (
             <motion.div
               key={card.href}
