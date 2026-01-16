@@ -1,40 +1,135 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, X, QrCode, AlertCircle } from 'lucide-react';
+import { Check, X, QrCode, AlertCircle, Ban } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { QRScanner } from '@/components/QRScanner';
 import { MealTypeSelector } from '@/components/MealTypeSelector';
 import { Button } from '@/components/ui/button';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useToast } from '@/hooks/use-toast';
-import { Employee, Withdrawal, MealType } from '@/types';
+import { useAdmin } from '@/contexts/AdminContext';
+import { Employee, Withdrawal, MealType, Period, DEFAULT_SETTINGS, SystemSettings } from '@/types';
+import { format, isToday, parse, isWithinInterval } from 'date-fns';
 
-type ScannerStep = 'scanning' | 'select-meal' | 'success' | 'error';
+type ScannerStep = 'scanning' | 'select-meal' | 'success' | 'error' | 'blocked';
+
+function getCurrentPeriod(settings: SystemSettings): Period | null {
+  const now = new Date();
+  const currentTime = format(now, 'HH:mm');
+  
+  const morningStart = settings.morningStart;
+  const morningEnd = settings.morningEnd;
+  const afternoonStart = settings.afternoonStart;
+  const afternoonEnd = settings.afternoonEnd;
+  
+  if (currentTime >= morningStart && currentTime < morningEnd) {
+    return 'morning';
+  }
+  if (currentTime >= afternoonStart && currentTime < afternoonEnd) {
+    return 'afternoon';
+  }
+  return null;
+}
+
+function isWithinSpecialSchedule(employee: Employee): boolean {
+  if (!employee.specialSchedule) return true;
+  
+  const now = new Date();
+  const currentTime = format(now, 'HH:mm');
+  
+  return currentTime >= employee.specialSchedule.startTime && 
+         currentTime <= employee.specialSchedule.endTime;
+}
 
 export default function Scanner() {
   const [step, setStep] = useState<ScannerStep>('scanning');
   const [scannedEmployee, setScannedEmployee] = useState<Employee | null>(null);
   const [selectedMealType, setSelectedMealType] = useState<MealType | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [blockReason, setBlockReason] = useState('');
   
   const [employees] = useLocalStorage<Employee[]>('employees', []);
   const [withdrawals, setWithdrawals] = useLocalStorage<Withdrawal[]>('withdrawals', []);
+  const [settings] = useLocalStorage<SystemSettings>('system-settings', DEFAULT_SETTINGS);
   const { toast } = useToast();
+
+  const currentPeriod = useMemo(() => getCurrentPeriod(settings), [settings]);
+
+  const validateWithdrawal = useCallback((employee: Employee): { valid: boolean; reason: string } => {
+    // Check if employee can withdraw
+    if (!employee.canWithdraw) {
+      return { valid: false, reason: 'Este funcionário está bloqueado para retiradas.' };
+    }
+
+    // Check if within special schedule
+    if (employee.specialSchedule && !isWithinSpecialSchedule(employee)) {
+      return { 
+        valid: false, 
+        reason: `Fora do horário permitido. Horário: ${employee.specialSchedule.startTime} - ${employee.specialSchedule.endTime}` 
+      };
+    }
+
+    // Check current period
+    if (!currentPeriod) {
+      return { valid: false, reason: 'Fora do horário de retirada.' };
+    }
+
+    // Check if period is allowed for employee
+    if (!employee.allowedPeriods.includes(currentPeriod)) {
+      const periodName = currentPeriod === 'morning' ? 'manhã' : 'tarde';
+      return { valid: false, reason: `Funcionário não autorizado para o período da ${periodName}.` };
+    }
+
+    // Check if already withdrew in this period today
+    if (settings.blockAfterWithdrawal) {
+      const todayWithdrawals = withdrawals.filter(w => 
+        w.employeeId === employee.id && 
+        isToday(new Date(w.date)) &&
+        w.period === currentPeriod
+      );
+      
+      if (todayWithdrawals.length > 0) {
+        const periodName = currentPeriod === 'morning' ? 'manhã' : 'tarde';
+        return { valid: false, reason: `Já realizou retirada no período da ${periodName} hoje.` };
+      }
+    }
+
+    // Check max withdrawals per day
+    const todayTotal = withdrawals.filter(w => 
+      w.employeeId === employee.id && 
+      isToday(new Date(w.date))
+    ).length;
+    
+    if (todayTotal >= settings.maxWithdrawalsPerDay) {
+      return { valid: false, reason: `Limite de ${settings.maxWithdrawalsPerDay} retiradas por dia atingido.` };
+    }
+
+    return { valid: true, reason: '' };
+  }, [currentPeriod, settings, withdrawals]);
 
   const handleScan = useCallback((result: string) => {
     const employee = employees.find((e) => e.qrCode === result);
     
     if (employee) {
+      const validation = validateWithdrawal(employee);
+      
+      if (!validation.valid) {
+        setScannedEmployee(employee);
+        setBlockReason(validation.reason);
+        setStep('blocked');
+        return;
+      }
+      
       setScannedEmployee(employee);
       setStep('select-meal');
     } else {
       setErrorMessage('Funcionário não encontrado. Verifique se o QR Code está cadastrado.');
       setStep('error');
     }
-  }, [employees]);
+  }, [employees, validateWithdrawal]);
 
   const handleConfirmWithdrawal = () => {
-    if (!scannedEmployee || !selectedMealType) return;
+    if (!scannedEmployee || !selectedMealType || !currentPeriod) return;
 
     const newWithdrawal: Withdrawal = {
       id: crypto.randomUUID(),
@@ -42,6 +137,7 @@ export default function Scanner() {
       employeeName: scannedEmployee.name,
       employeeRegistration: scannedEmployee.registration,
       mealType: selectedMealType,
+      period: currentPeriod,
       date: new Date(),
     };
 
@@ -59,6 +155,7 @@ export default function Scanner() {
     setScannedEmployee(null);
     setSelectedMealType(null);
     setErrorMessage('');
+    setBlockReason('');
   };
 
   return (
@@ -180,6 +277,39 @@ export default function Scanner() {
                 </p>
               </div>
               <Button onClick={handleReset} size="lg" className="gradient-primary text-primary-foreground">
+                Nova Leitura
+              </Button>
+            </motion.div>
+          )}
+
+          {step === 'blocked' && scannedEmployee && (
+            <motion.div
+              key="blocked"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="flex flex-col items-center gap-6 py-12"
+            >
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', delay: 0.1 }}
+                className="rounded-full bg-destructive p-6"
+              >
+                <Ban className="h-12 w-12 text-destructive-foreground" />
+              </motion.div>
+              <div className="text-center">
+                <h2 className="font-display text-2xl font-bold text-foreground">
+                  Retirada Bloqueada
+                </h2>
+                <p className="font-medium text-foreground mt-2">
+                  {scannedEmployee.name}
+                </p>
+                <p className="text-destructive mt-2 max-w-sm font-medium">
+                  {blockReason}
+                </p>
+              </div>
+              <Button onClick={handleReset} size="lg" variant="outline">
                 Nova Leitura
               </Button>
             </motion.div>

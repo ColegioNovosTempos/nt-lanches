@@ -1,4 +1,5 @@
 export type MealType = 'bebida' | 'comestivel' | 'completo';
+export type Period = 'morning' | 'afternoon';
 
 export interface Employee {
   id: string;
@@ -6,6 +7,12 @@ export interface Employee {
   registration: string;
   department: string;
   qrCode: string;
+  canWithdraw: boolean;
+  allowedPeriods: Period[];
+  specialSchedule?: {
+    startTime: string;
+    endTime: string;
+  };
   createdAt: Date;
 }
 
@@ -15,6 +22,7 @@ export interface Withdrawal {
   employeeName: string;
   employeeRegistration: string;
   mealType: MealType;
+  period: Period;
   date: Date;
 }
 
@@ -24,3 +32,23 @@ export interface DailyStats {
   comestivel: number;
   completo: number;
 }
+
+export interface SystemSettings {
+  morningStart: string;
+  morningEnd: string;
+  afternoonStart: string;
+  afternoonEnd: string;
+  adminPin: string;
+  blockAfterWithdrawal: boolean;
+  maxWithdrawalsPerDay: number;
+}
+
+export const DEFAULT_SETTINGS: SystemSettings = {
+  morningStart: '06:00',
+  morningEnd: '12:00',
+  afternoonStart: '12:00',
+  afternoonEnd: '18:00',
+  adminPin: '1998',
+  blockAfterWithdrawal: true,
+  maxWithdrawalsPerDay: 2,
+};

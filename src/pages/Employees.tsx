@@ -73,6 +73,8 @@ export default function Employees() {
       registration: newEmployee.registration.trim(),
       department: newEmployee.department.trim(),
       qrCode: `EMP-${newEmployee.registration}-${Date.now()}`,
+      canWithdraw: true,
+      allowedPeriods: ['morning', 'afternoon'],
       createdAt: new Date(),
     };
 

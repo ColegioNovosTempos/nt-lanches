@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -5,9 +6,14 @@ import {
   Users, 
   ClipboardList, 
   LayoutDashboard,
-  Utensils
+  Utensils,
+  Lock,
+  Shield
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { AdminPinDialog } from '@/components/AdminPinDialog';
+import { useAdmin } from '@/contexts/AdminContext';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -22,6 +28,8 @@ const navItems = [
 
 export function Layout({ children }: LayoutProps) {
   const location = useLocation();
+  const [pinDialogOpen, setPinDialogOpen] = useState(false);
+  const { isAdmin } = useAdmin();
 
   return (
     <div className="min-h-screen bg-background">
@@ -70,6 +78,26 @@ export function Layout({ children }: LayoutProps) {
                   </Link>
                 );
               })}
+              
+              {/* Admin Button */}
+              {isAdmin ? (
+                <Link
+                  to="/admin"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-primary bg-primary/10 hover:bg-primary/20 transition-colors ml-2"
+                >
+                  <Shield className="h-4 w-4" />
+                  Admin
+                </Link>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPinDialogOpen(true)}
+                  className="ml-2 text-muted-foreground hover:text-foreground"
+                >
+                  <Lock className="h-4 w-4" />
+                </Button>
+              )}
             </nav>
           </div>
         </div>
@@ -110,6 +138,9 @@ export function Layout({ children }: LayoutProps) {
           })}
         </div>
       </nav>
+      
+      {/* Admin PIN Dialog */}
+      <AdminPinDialog open={pinDialogOpen} onOpenChange={setPinDialogOpen} />
     </div>
   );
 }
