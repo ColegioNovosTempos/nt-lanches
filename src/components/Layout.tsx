@@ -41,7 +41,7 @@ export function Layout({ children }: LayoutProps) {
               </div>
               <div>
                 <h1 className="font-display text-xl font-bold text-foreground">
-                  LancheControl
+                  NT Lanches
                 </h1>
                 <p className="text-xs text-muted-foreground">
                   Sistema de Controle de Refeições
