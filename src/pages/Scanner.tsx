@@ -1,15 +1,19 @@
 import { useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, X, QrCode, AlertCircle, Ban } from 'lucide-react';
+import { X, QrCode } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { QRScanner } from '@/components/QRScanner';
 import { MealTypeSelector } from '@/components/MealTypeSelector';
+import { SuccessScreen } from '@/components/scanner/SuccessScreen';
+import { BlockedScreen } from '@/components/scanner/BlockedScreen';
+import { EmployeeCard } from '@/components/scanner/EmployeeCard';
+import { PeriodIndicator } from '@/components/scanner/PeriodIndicator';
 import { Button } from '@/components/ui/button';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useToast } from '@/hooks/use-toast';
 import { useAdmin } from '@/contexts/AdminContext';
 import { Employee, Withdrawal, MealType, Period, DEFAULT_SETTINGS, SystemSettings } from '@/types';
-import { format, isToday, parse, isWithinInterval } from 'date-fns';
+import { format, isToday } from 'date-fns';
 
 type ScannerStep = 'scanning' | 'select-meal' | 'success' | 'error' | 'blocked';
 
@@ -158,9 +162,13 @@ export default function Scanner() {
     setBlockReason('');
   };
 
+  const todayWithdrawalsCount = useMemo(() => 
+    withdrawals.filter(w => isToday(new Date(w.date))).length
+  , [withdrawals]);
+
   return (
     <Layout>
-      <div className="max-w-2xl mx-auto space-y-8 pb-20 md:pb-8">
+      <div className="max-w-2xl mx-auto space-y-6 pb-20 md:pb-8">
         {/* Header */}
         <div className="text-center space-y-2">
           <motion.div
@@ -187,6 +195,16 @@ export default function Scanner() {
           </motion.p>
         </div>
 
+        {/* Period Indicator - Always visible */}
+        {step === 'scanning' && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <PeriodIndicator period={currentPeriod} todayCount={todayWithdrawalsCount} />
+          </motion.div>
+        )}
+
         <AnimatePresence mode="wait">
           {step === 'scanning' && (
             <motion.div
@@ -207,23 +225,16 @@ export default function Scanner() {
               exit={{ opacity: 0, y: -20 }}
               className="space-y-6"
             >
-              {/* Employee Info */}
-              <div className="p-6 rounded-xl bg-primary/5 border border-primary/20 text-center">
-                <div className="inline-flex items-center justify-center rounded-full bg-primary/10 p-3 mb-3">
-                  <Check className="h-6 w-6 text-primary" />
-                </div>
-                <p className="text-sm text-muted-foreground">Funcionário identificado</p>
-                <p className="font-display text-xl font-bold text-foreground mt-1">
-                  {scannedEmployee.name}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {scannedEmployee.registration} • {scannedEmployee.department}
-                </p>
-              </div>
+              {/* Employee Card */}
+              <EmployeeCard 
+                employee={scannedEmployee} 
+                withdrawals={withdrawals}
+                currentPeriod={currentPeriod}
+              />
 
               {/* Meal Type Selection */}
               <div className="space-y-4">
-                <h2 className="font-display text-lg font-semibold text-center text-foreground">
+                <h2 className="font-display text-xl font-semibold text-center text-foreground">
                   Selecione o tipo de retirada
                 </h2>
                 <MealTypeSelector
@@ -237,14 +248,14 @@ export default function Scanner() {
                 <Button
                   variant="outline"
                   onClick={handleReset}
-                  className="flex-1"
+                  className="flex-1 h-12"
                 >
                   Cancelar
                 </Button>
                 <Button
                   onClick={handleConfirmWithdrawal}
                   disabled={!selectedMealType}
-                  className="flex-1 gradient-primary text-primary-foreground shadow-button"
+                  className="flex-1 h-12 text-lg gradient-primary text-primary-foreground shadow-button"
                 >
                   Confirmar Retirada
                 </Button>
@@ -252,67 +263,23 @@ export default function Scanner() {
             </motion.div>
           )}
 
-          {step === 'success' && (
-            <motion.div
-              key="success"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="flex flex-col items-center gap-6 py-12"
-            >
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: 'spring', delay: 0.1 }}
-                className="rounded-full bg-success p-6"
-              >
-                <Check className="h-12 w-12 text-success-foreground" />
-              </motion.div>
-              <div className="text-center">
-                <h2 className="font-display text-2xl font-bold text-foreground">
-                  Retirada Registrada!
-                </h2>
-                <p className="text-muted-foreground mt-2">
-                  A retirada foi salva com sucesso
-                </p>
-              </div>
-              <Button onClick={handleReset} size="lg" className="gradient-primary text-primary-foreground">
-                Nova Leitura
-              </Button>
-            </motion.div>
+          {step === 'success' && scannedEmployee && selectedMealType && (
+            <SuccessScreen
+              employeeName={scannedEmployee.name}
+              employeeRegistration={scannedEmployee.registration}
+              mealType={selectedMealType}
+              onNewScan={handleReset}
+              withdrawalNumber={todayWithdrawalsCount}
+            />
           )}
 
           {step === 'blocked' && scannedEmployee && (
-            <motion.div
-              key="blocked"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="flex flex-col items-center gap-6 py-12"
-            >
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: 'spring', delay: 0.1 }}
-                className="rounded-full bg-destructive p-6"
-              >
-                <Ban className="h-12 w-12 text-destructive-foreground" />
-              </motion.div>
-              <div className="text-center">
-                <h2 className="font-display text-2xl font-bold text-foreground">
-                  Retirada Bloqueada
-                </h2>
-                <p className="font-medium text-foreground mt-2">
-                  {scannedEmployee.name}
-                </p>
-                <p className="text-destructive mt-2 max-w-sm font-medium">
-                  {blockReason}
-                </p>
-              </div>
-              <Button onClick={handleReset} size="lg" variant="outline">
-                Nova Leitura
-              </Button>
-            </motion.div>
+            <BlockedScreen
+              employeeName={scannedEmployee.name}
+              employeeRegistration={scannedEmployee.registration}
+              reason={blockReason}
+              onNewScan={handleReset}
+            />
           )}
 
           {step === 'error' && (
