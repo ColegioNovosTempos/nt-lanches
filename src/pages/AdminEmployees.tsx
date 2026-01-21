@@ -11,7 +11,8 @@ import {
   Sun,
   Moon,
   Plus,
-  Trash2
+  Trash2,
+  Upload
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
@@ -43,6 +44,7 @@ import {
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useToast } from '@/hooks/use-toast';
 import { Employee, Period, Withdrawal } from '@/types';
+import { ImportEmployeesDialog } from '@/components/ImportEmployeesDialog';
 
 export default function AdminEmployees() {
   const [employees, setEmployees] = useLocalStorage<Employee[]>('employees', []);
@@ -56,6 +58,7 @@ export default function AdminEmployees() {
     registration: '',
     department: '',
   });
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
   const { toast } = useToast();
 
   const filteredEmployees = employees.filter(
@@ -161,6 +164,14 @@ export default function AdminEmployees() {
     setEditingEmployee({ ...editingEmployee, allowedPeriods: newPeriods });
   };
 
+  const handleImportEmployees = (newEmployees: Employee[]) => {
+    setEmployees([...employees, ...newEmployees]);
+    toast({
+      title: 'Importação concluída!',
+      description: `${newEmployees.length} funcionários foram importados com sucesso.`,
+    });
+  };
+
   return (
     <Layout>
       <div className="space-y-6 pb-20 md:pb-8">
@@ -187,13 +198,23 @@ export default function AdminEmployees() {
             </div>
           </div>
           
-          <Button 
-            onClick={() => setAddDialogOpen(true)}
-            className="gradient-primary text-primary-foreground shadow-button gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            Novo Funcionário
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline"
+              onClick={() => setImportDialogOpen(true)}
+              className="gap-2"
+            >
+              <Upload className="h-4 w-4" />
+              Importar
+            </Button>
+            <Button 
+              onClick={() => setAddDialogOpen(true)}
+              className="gradient-primary text-primary-foreground shadow-button gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Novo Funcionário
+            </Button>
+          </div>
         </div>
 
         {/* Search */}
@@ -519,6 +540,14 @@ export default function AdminEmployees() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Import Dialog */}
+        <ImportEmployeesDialog
+          open={importDialogOpen}
+          onOpenChange={setImportDialogOpen}
+          existingEmployees={employees}
+          onImport={handleImportEmployees}
+        />
       </div>
     </Layout>
   );
