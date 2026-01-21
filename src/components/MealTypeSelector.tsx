@@ -40,33 +40,36 @@ export function MealTypeSelector({ selected, onSelect }: MealTypeSelectorProps) 
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: index * 0.1 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => onSelect(option.type)}
             className={cn(
-              'relative flex flex-col items-center gap-3 p-6 rounded-xl border-2 transition-all',
+              'relative flex flex-col items-center gap-4 p-8 rounded-2xl border-3 transition-all touch-manipulation',
               isSelected
-                ? 'border-primary bg-primary/5 shadow-button'
-                : 'border-border bg-card hover:border-primary/50 hover:shadow-card'
+                ? 'border-primary bg-primary/10 shadow-button scale-[1.02]'
+                : 'border-border bg-card hover:border-primary/50 hover:shadow-card active:scale-[0.98]'
             )}
           >
             <div className={cn(
-              'rounded-full p-4 transition-colors',
-              isSelected ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'
+              'rounded-full p-5 transition-all',
+              isSelected 
+                ? 'bg-primary text-primary-foreground shadow-lg' 
+                : 'bg-secondary text-secondary-foreground'
             )}>
-              <option.icon className="h-8 w-8" />
+              <option.icon className="h-10 w-10" strokeWidth={2} />
             </div>
             <div className="text-center">
               <p className={cn(
-                'font-display text-lg font-semibold',
+                'font-display text-xl font-bold',
                 isSelected ? 'text-primary' : 'text-foreground'
               )}>
                 {option.label}
               </p>
-              <p className="text-sm text-muted-foreground">{option.description}</p>
+              <p className="text-sm text-muted-foreground mt-1">{option.description}</p>
             </div>
             {isSelected && (
               <motion.div
                 layoutId="selectedMeal"
-                className="absolute inset-0 border-2 border-primary rounded-xl"
+                className="absolute inset-0 border-3 border-primary rounded-2xl"
                 transition={{ type: 'spring', duration: 0.3 }}
               />
             )}
