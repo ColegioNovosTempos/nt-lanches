@@ -33,19 +33,40 @@ export function Layout({ children }: LayoutProps) {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 py-4">
+        <div className="container mx-auto px-4 py-2 sm:py-3 md:py-4">
           <div className="flex items-center justify-between">
-            <Link to="/" className="flex items-center gap-3">
-              <img src={logo} alt="NT Lanches" className="h-12 w-auto" />
+            <Link to="/" className="flex items-center gap-2 sm:gap-3">
+              <img src={logo} alt="NT Lanches" className="h-8 sm:h-10 md:h-12 w-auto" />
               <div>
-                <h1 className="font-display text-xl font-bold text-foreground">
+                <h1 className="font-display text-base sm:text-lg md:text-xl font-bold text-foreground">
                   NT Lanches
                 </h1>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[10px] sm:text-xs text-muted-foreground hidden sm:block">
                   Sistema de Controle de Refeições
                 </p>
               </div>
             </Link>
+
+            {/* Mobile Admin Button */}
+            <div className="md:hidden">
+              {isAdmin ? (
+                <Link
+                  to="/admin"
+                  className="flex items-center justify-center p-2 rounded-lg text-primary bg-primary/10"
+                >
+                  <Shield className="h-5 w-5" />
+                </Link>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setPinDialogOpen(true)}
+                  className="text-muted-foreground"
+                >
+                  <Lock className="h-5 w-5" />
+                </Button>
+              )}
+            </div>
 
             {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center gap-1">
@@ -112,8 +133,8 @@ export function Layout({ children }: LayoutProps) {
       </main>
 
       {/* Mobile Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden border-t border-border bg-card/95 backdrop-blur-md">
-        <div className="flex items-center justify-around py-2">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden border-t border-border bg-card/95 backdrop-blur-md pb-safe">
+        <div className="flex items-center justify-around py-3 px-4">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;
             return (
@@ -121,14 +142,14 @@ export function Layout({ children }: LayoutProps) {
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  'flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors',
+                  'flex flex-col items-center gap-1 px-6 py-2 rounded-xl transition-all',
                   isActive 
-                    ? 'text-primary' 
-                    : 'text-muted-foreground'
+                    ? 'text-primary bg-primary/10' 
+                    : 'text-muted-foreground active:scale-95'
                 )}
               >
-                <item.icon className="h-5 w-5" />
-                <span className="text-xs font-medium">{item.label}</span>
+                <item.icon className="h-6 w-6" />
+                <span className="text-[10px] font-medium">{item.label}</span>
               </Link>
             );
           })}

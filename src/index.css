@@ -119,6 +119,12 @@
 }
 
 @layer utilities {
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+}
+
+@layer utilities {
   .gradient-primary {
     background: var(--gradient-primary);
   }
