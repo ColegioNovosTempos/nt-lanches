@@ -6,10 +6,10 @@ import {
   Users, 
   ClipboardList, 
   LayoutDashboard,
-  Utensils,
   Lock,
   Shield
 } from 'lucide-react';
+import logo from '@/assets/logo.png';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
@@ -36,9 +36,7 @@ export function Layout({ children }: LayoutProps) {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Link to="/" className="flex items-center gap-3">
-              <div className="gradient-primary rounded-xl p-2">
-                <Utensils className="h-6 w-6 text-primary-foreground" />
-              </div>
+              <img src={logo} alt="NT Lanches" className="h-12 w-auto" />
               <div>
                 <h1 className="font-display text-xl font-bold text-foreground">
                   NT Lanches
