@@ -15,11 +15,11 @@ export interface ImportResult {
 
 // Normalize column names to match expected fields
 function normalizeColumnName(col: string): string {
-  const normalized = col.toLowerCase().trim();
+  const normalized = col.toLowerCase().trim().replace(/[_\s]+/g, '');
   
   const nameAliases = ['nome', 'name', 'funcionario', 'funcionário', 'empregado'];
-  const registrationAliases = ['matricula', 'matrícula', 'registration', 'registro', 'id', 'código', 'codigo'];
-  const departmentAliases = ['departamento', 'department', 'setor', 'área', 'area', 'seção', 'secao'];
+  const registrationAliases = ['matricula', 'matrícula', 'registration', 'registro', 'id', 'código', 'codigo', 'codchaveemail', 'cod_chave_email', 'codigo_chave', 'primaref'];
+  const departmentAliases = ['departamento', 'department', 'setor', 'área', 'area', 'seção', 'secao', 'cidade', 'bairro'];
   
   if (nameAliases.includes(normalized)) return 'name';
   if (registrationAliases.includes(normalized)) return 'registration';
@@ -48,10 +48,13 @@ export async function parseExcelFile(file: File): Promise<ImportedRow[]> {
             normalized[normalizedKey] = String(value || '').trim();
           });
           
+          // Use city or neighborhood as department if no explicit department
+          const department = normalized.department || normalized.cidade || normalized.bairro || 'NT Lanches';
+          
           return {
             name: normalized.name || '',
             registration: normalized.registration || '',
-            department: normalized.department || '',
+            department: department,
           };
         });
         
