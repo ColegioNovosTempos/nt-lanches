@@ -9,6 +9,7 @@ export interface Employee {
   qrCode: string;
   canWithdraw: boolean;
   allowedPeriods: Period[];
+  maxWithdrawalsPerDay?: number;
   specialSchedule?: {
     startTime: string;
     endTime: string;
