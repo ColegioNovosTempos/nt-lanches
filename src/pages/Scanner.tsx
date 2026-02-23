@@ -99,13 +99,14 @@ export default function Scanner() {
     }
 
     // Check max withdrawals per day
+    const maxPerDay = employee.maxWithdrawalsPerDay ?? settings.maxWithdrawalsPerDay;
     const todayTotal = withdrawals.filter(w => 
       w.employeeId === employee.id && 
       isToday(new Date(w.date))
     ).length;
     
-    if (todayTotal >= settings.maxWithdrawalsPerDay) {
-      return { valid: false, reason: `Limite de ${settings.maxWithdrawalsPerDay} retiradas por dia atingido.` };
+    if (todayTotal >= maxPerDay) {
+      return { valid: false, reason: `Limite de ${maxPerDay} retirada${maxPerDay > 1 ? 's' : ''} por dia atingido.` };
     }
 
     return { valid: true, reason: '' };

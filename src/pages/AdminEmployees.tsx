@@ -422,6 +422,27 @@ export default function AdminEmployees() {
                   </div>
                 </div>
 
+                {/* Max Withdrawals Per Day */}
+                <div className="space-y-2">
+                  <Label>Limite diário de retiradas</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Deixe vazio para usar o limite global do sistema
+                  </p>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={10}
+                    placeholder="Padrão do sistema"
+                    value={editingEmployee.maxWithdrawalsPerDay ?? ''}
+                    onChange={(e) => 
+                      setEditingEmployee({ 
+                        ...editingEmployee, 
+                        maxWithdrawalsPerDay: e.target.value ? Number(e.target.value) : undefined 
+                      })
+                    }
+                  />
+                </div>
+
                 {/* Special Schedule */}
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
