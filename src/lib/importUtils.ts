@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { Employee } from '@/types';
 
 export interface ImportedRow {
@@ -30,43 +30,44 @@ function normalizeColumnName(col: string): string {
 
 // Parse Excel/CSV file
 export async function parseExcelFile(file: File): Promise<ImportedRow[]> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    
-    reader.onload = (e) => {
-      try {
-        const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        const jsonData = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet);
-        
-        const rows = jsonData.map((row) => {
-          const normalized: Record<string, string> = {};
-          
-          Object.entries(row).forEach(([key, value]) => {
-            const normalizedKey = normalizeColumnName(key);
-            normalized[normalizedKey] = String(value || '').trim();
-          });
-          
-          // Use city or neighborhood as department if no explicit department
-          const department = normalized.department || normalized.cidade || normalized.bairro || 'NT Lanches';
-          
-          return {
-            name: normalized.name || '',
-            registration: normalized.registration || '',
-            department: department,
-          };
-        });
-        
-        resolve(rows);
-      } catch (error) {
-        reject(new Error('Erro ao processar arquivo. Verifique se é um arquivo Excel/CSV válido.'));
-      }
-    };
-    
-    reader.onerror = () => reject(new Error('Erro ao ler arquivo.'));
-    reader.readAsArrayBuffer(file);
+  const buffer = await file.arrayBuffer();
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer);
+  
+  const worksheet = workbook.worksheets[0];
+  if (!worksheet || worksheet.rowCount === 0) {
+    throw new Error('Arquivo vazio ou sem planilha válida.');
+  }
+
+  // Get headers from first row
+  const headerRow = worksheet.getRow(1);
+  const headers: string[] = [];
+  headerRow.eachCell((cell, colNumber) => {
+    headers[colNumber] = normalizeColumnName(String(cell.value || ''));
   });
+
+  const rows: ImportedRow[] = [];
+  worksheet.eachRow((row, rowNumber) => {
+    if (rowNumber === 1) return; // skip header
+    
+    const normalized: Record<string, string> = {};
+    row.eachCell((cell, colNumber) => {
+      const key = headers[colNumber];
+      if (key) {
+        normalized[key] = String(cell.value || '').trim();
+      }
+    });
+
+    const department = normalized.department || normalized.cidade || normalized.bairro || 'NT Lanches';
+
+    rows.push({
+      name: normalized.name || '',
+      registration: normalized.registration || '',
+      department,
+    });
+  });
+
+  return rows;
 }
 
 // Parse pasted text (tab or comma separated)
@@ -75,11 +76,9 @@ export function parsePastedText(text: string): ImportedRow[] {
   
   if (lines.length === 0) return [];
   
-  // Detect delimiter (tab or comma)
   const firstLine = lines[0];
   const delimiter = firstLine.includes('\t') ? '\t' : ',';
   
-  // Try to detect if first row is header
   const firstRow = firstLine.split(delimiter).map(col => col.trim());
   const isHeader = firstRow.some(col => {
     const normalized = normalizeColumnName(col);
@@ -93,7 +92,6 @@ export function parsePastedText(text: string): ImportedRow[] {
     headers = firstRow.map(normalizeColumnName);
     dataLines = lines.slice(1);
   } else {
-    // Assume order: name, registration, department
     headers = ['name', 'registration', 'department'];
     dataLines = lines;
   }
@@ -128,7 +126,6 @@ export function validateImportedRows(
     const rowNum = index + 1;
     const rowData = `${row.name}, ${row.registration}, ${row.department}`;
     
-    // Check for empty required fields
     if (!row.name || !row.registration || !row.department) {
       const missing = [];
       if (!row.name) missing.push('nome');
@@ -143,13 +140,11 @@ export function validateImportedRows(
       return;
     }
     
-    // Check for duplicates in existing employees
     if (existingRegistrations.has(row.registration)) {
       duplicateRows.push(row);
       return;
     }
     
-    // Check for duplicates within the import
     if (seenRegistrations.has(row.registration)) {
       invalidRows.push({
         row: rowNum,
@@ -175,29 +170,34 @@ export function convertToEmployees(rows: ImportedRow[]): Employee[] {
     department: row.department.trim(),
     qrCode: `EMP-${row.registration}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
     canWithdraw: true,
-    allowedPeriods: ['morning', 'afternoon'],
+    allowedPeriods: ['morning', 'afternoon'] as const,
     createdAt: new Date(),
   }));
 }
 
 // Generate template for download
-export function downloadTemplate(): void {
-  const templateData = [
-    { Nome: 'João Silva', Matrícula: '12345', Departamento: 'Produção' },
-    { Nome: 'Maria Santos', Matrícula: '12346', Departamento: 'RH' },
-    { Nome: 'Carlos Lima', Matrícula: '12347', Departamento: 'TI' },
+export async function downloadTemplate(): Promise<void> {
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Funcionários');
+
+  worksheet.columns = [
+    { header: 'Nome', key: 'nome', width: 25 },
+    { header: 'Matrícula', key: 'matricula', width: 15 },
+    { header: 'Departamento', key: 'departamento', width: 20 },
   ];
-  
-  const worksheet = XLSX.utils.json_to_sheet(templateData);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Funcionários');
-  
-  // Set column widths
-  worksheet['!cols'] = [
-    { wch: 25 },
-    { wch: 15 },
-    { wch: 20 },
-  ];
-  
-  XLSX.writeFile(workbook, 'modelo_funcionarios.xlsx');
+
+  worksheet.addRows([
+    { nome: 'João Silva', matricula: '12345', departamento: 'Produção' },
+    { nome: 'Maria Santos', matricula: '12346', departamento: 'RH' },
+    { nome: 'Carlos Lima', matricula: '12347', departamento: 'TI' },
+  ]);
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'modelo_funcionarios.xlsx';
+  a.click();
+  URL.revokeObjectURL(url);
 }
