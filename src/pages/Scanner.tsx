@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, QrCode } from 'lucide-react';
+import { X, QrCode, Keyboard } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { QRScanner } from '@/components/QRScanner';
 import { MealTypeSelector } from '@/components/MealTypeSelector';
@@ -9,6 +9,7 @@ import { BlockedScreen } from '@/components/scanner/BlockedScreen';
 import { EmployeeCard } from '@/components/scanner/EmployeeCard';
 import { PeriodIndicator } from '@/components/scanner/PeriodIndicator';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useToast } from '@/hooks/use-toast';
 import { useAdmin } from '@/contexts/AdminContext';
@@ -51,6 +52,8 @@ export default function Scanner() {
   const [selectedMealType, setSelectedMealType] = useState<MealType | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [blockReason, setBlockReason] = useState('');
+  const [manualCode, setManualCode] = useState('');
+  const [showManualInput, setShowManualInput] = useState(false);
   
   const [employees] = useLocalStorage<Employee[]>('employees', []);
   const [withdrawals, setWithdrawals] = useLocalStorage<Withdrawal[]>('withdrawals', []);
@@ -112,8 +115,21 @@ export default function Scanner() {
     return { valid: true, reason: '' };
   }, [currentPeriod, settings, withdrawals]);
 
+  const findEmployee = useCallback((result: string): Employee | undefined => {
+    const trimmed = result.trim();
+    // 1. Exact match on qrCode
+    let employee = employees.find((e) => e.qrCode === trimmed);
+    if (employee) return employee;
+    // 2. Match on registration
+    employee = employees.find((e) => e.registration === trimmed);
+    if (employee) return employee;
+    // 3. Scanned text contains registration or vice-versa
+    employee = employees.find((e) => trimmed.includes(e.registration) || e.registration.includes(trimmed));
+    return employee;
+  }, [employees]);
+
   const handleScan = useCallback((result: string) => {
-    const employee = employees.find((e) => e.qrCode === result);
+    const employee = findEmployee(result);
     
     if (employee) {
       const validation = validateWithdrawal(employee);
@@ -131,7 +147,14 @@ export default function Scanner() {
       setErrorMessage('Funcionário não encontrado. Verifique se o QR Code está cadastrado.');
       setStep('error');
     }
-  }, [employees, validateWithdrawal]);
+  }, [findEmployee, validateWithdrawal]);
+
+  const handleManualSubmit = () => {
+    if (!manualCode.trim()) return;
+    handleScan(manualCode.trim());
+    setManualCode('');
+    setShowManualInput(false);
+  };
 
   const handleConfirmWithdrawal = () => {
     if (!scannedEmployee || !selectedMealType || !currentPeriod) return;
@@ -161,6 +184,8 @@ export default function Scanner() {
     setSelectedMealType(null);
     setErrorMessage('');
     setBlockReason('');
+    setManualCode('');
+    setShowManualInput(false);
   };
 
   const todayWithdrawalsCount = useMemo(() => 
@@ -213,8 +238,42 @@ export default function Scanner() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
+              className="space-y-4"
             >
               <QRScanner onScan={handleScan} isActive={step === 'scanning'} />
+              
+              {/* Manual input fallback */}
+              {showManualInput ? (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  className="flex gap-2"
+                >
+                  <Input
+                    placeholder="Digite a matrícula..."
+                    value={manualCode}
+                    onChange={(e) => setManualCode(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleManualSubmit()}
+                    className="flex-1"
+                    autoFocus
+                  />
+                  <Button onClick={handleManualSubmit} disabled={!manualCode.trim()}>
+                    Buscar
+                  </Button>
+                  <Button variant="ghost" onClick={() => setShowManualInput(false)}>
+                    <X className="h-4 w-4" />
+                  </Button>
+                </motion.div>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => setShowManualInput(true)}
+                  className="w-full"
+                >
+                  <Keyboard className="h-4 w-4 mr-2" />
+                  Digitar matrícula manualmente
+                </Button>
+              )}
             </motion.div>
           )}
 
