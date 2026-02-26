@@ -1,26 +1,16 @@
 
 
-## Plano: Limitar retiradas para funcionários específicos
+## Problema identificado
 
-### O que será feito
+O scanner procura funcionários comparando o valor lido do QR Code com o campo `employee.qrCode`, que é gerado automaticamente como `EMP-334-1234567890-abc123def` na importacao. Porém, os QR Codes físicos que voce tem (como o da Ana Claudia, matricula 334) provavelmente contém um valor diferente -- talvez apenas a matrícula "334", ou o nome, ou outro formato.
 
-Adicionar um campo opcional `maxWithdrawalsPerDay` no cadastro de cada funcionário, permitindo configurar individualmente quantas vezes ele pode lanchar por dia. Os dois funcionários indicados (**Matheus Lages de Freitas Maia Araújo** e **Jéssica Thâmara Dias Bitancurt Leite**) terão esse limite configurado como **1**.
+Por isso, o scanner nunca encontra o funcionário e mostra "Funcionário não encontrado".
 
-### Como vai funcionar
+## Solucao
 
-- Funcionários sem configuração individual seguem o limite global (2 por dia)
-- Funcionários com limite individual usam o valor personalizado
-- Na tela de edição do funcionário, aparecerá um campo "Limite diário de retiradas" para o admin ajustar
+1. **`src/pages/Scanner.tsx`** -- Alterar `handleScan` para procurar o funcionário de 3 formas: primeiro pelo campo `qrCode` (match exato), depois pela matrícula (`registration`), e por ultimo verificando se o texto escaneado contém a matrícula. Isso garante compatibilidade com QR codes gerados pelo sistema e com QR codes externos/pré-existentes.
 
-### Detalhes técnicos
+2. **`src/lib/importUtils.ts`** -- Alterar `convertToEmployees` para gerar o `qrCode` baseado apenas na matrícula (ex: `EMP-334`) sem timestamp/random, tornando-o previsível e reprodutível. Isso permite que QR codes gerados pelo app correspondam a um formato fixo.
 
-1. **`src/types/index.ts`** -- Adicionar campo opcional `maxWithdrawalsPerDay?: number` na interface `Employee`
-
-2. **`src/pages/Scanner.tsx`** -- Alterar a validação em `validateWithdrawal` para usar `employee.maxWithdrawalsPerDay ?? settings.maxWithdrawalsPerDay` ao verificar o limite diário
-
-3. **`src/pages/AdminEmployees.tsx`** -- Adicionar campo de input numérico "Limite diário de retiradas" nos diálogos de adicionar/editar funcionário
-
-4. **`src/lib/importUtils.ts`** -- Manter o padrão (sem limite individual) na função `convertToEmployees`, para que funcionários importados usem o limite global
-
-5. **Configuração inicial** -- Após a implementação, os dois funcionários mencionados deverão ser editados na tela de admin para ter o limite definido como 1 (ou posso buscá-los pelo nome no localStorage e configurar automaticamente)
+3. **Adicionar campo de entrada manual** -- Na tela do scanner, adicionar um botão/input para digitar a matrícula manualmente como fallback, caso a câmera falhe ou o QR code nao seja reconhecido.
 
