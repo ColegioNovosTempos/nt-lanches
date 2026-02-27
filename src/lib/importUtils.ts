@@ -30,9 +30,23 @@ function normalizeColumnName(col: string): string {
 
 // Parse Excel/CSV file
 export async function parseExcelFile(file: File): Promise<ImportedRow[]> {
+  const fileName = file.name.toLowerCase();
+  if (fileName.endsWith('.xls') && !fileName.endsWith('.xlsx')) {
+    throw new Error('O formato .xls (Excel antigo) não é suportado. Por favor, abra o arquivo no Excel e salve como .xlsx (Excel mais recente) antes de importar.');
+  }
+
   const buffer = await file.arrayBuffer();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
+  
+  try {
+    if (fileName.endsWith('.csv')) {
+      await workbook.csv.read(new Blob([buffer]).stream() as any);
+    } else {
+      await workbook.xlsx.load(buffer);
+    }
+  } catch (err) {
+    throw new Error('Erro ao ler o arquivo. Verifique se é um arquivo Excel válido (.xlsx) ou CSV (.csv).');
+  }
   
   const worksheet = workbook.worksheets[0];
   if (!worksheet || worksheet.rowCount === 0) {
