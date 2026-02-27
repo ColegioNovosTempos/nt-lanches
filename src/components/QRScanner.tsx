@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button';
 
 interface QRScannerProps {
   onScan: (result: string) => void;
+  onRawScan?: (result: string) => void;
   isActive: boolean;
 }
 
-export function QRScanner({ onScan, isActive }: QRScannerProps) {
+export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
@@ -29,6 +30,7 @@ export function QRScanner({ onScan, isActive }: QRScannerProps) {
           qrbox: { width: 250, height: 250 },
         },
         (decodedText) => {
+          onRawScan?.(decodedText);
           onScan(decodedText);
         },
         () => {}
