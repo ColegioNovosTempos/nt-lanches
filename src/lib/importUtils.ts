@@ -106,7 +106,7 @@ export function parsePastedText(text: string): ImportedRow[] {
     headers = firstRow.map(normalizeColumnName);
     dataLines = lines.slice(1);
   } else {
-    headers = ['name', 'registration', 'department'];
+    headers = ['registration', 'name'];
     dataLines = lines;
   }
   
