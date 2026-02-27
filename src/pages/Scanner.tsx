@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, QrCode, Keyboard } from 'lucide-react';
+import { X, QrCode, Keyboard, Bug } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { QRScanner } from '@/components/QRScanner';
 import { MealTypeSelector } from '@/components/MealTypeSelector';
@@ -54,6 +54,7 @@ export default function Scanner() {
   const [blockReason, setBlockReason] = useState('');
   const [manualCode, setManualCode] = useState('');
   const [showManualInput, setShowManualInput] = useState(false);
+  const [debugLog, setDebugLog] = useState<Array<{ value: string; found: boolean; time: string }>>([]);
   
   const [employees] = useLocalStorage<Employee[]>('employees', []);
   const [withdrawals, setWithdrawals] = useLocalStorage<Withdrawal[]>('withdrawals', []);
@@ -127,6 +128,14 @@ export default function Scanner() {
     employee = employees.find((e) => trimmed.includes(e.registration) || e.registration.includes(trimmed));
     return employee;
   }, [employees]);
+
+  const handleRawScan = useCallback((value: string) => {
+    const employee = findEmployee(value);
+    setDebugLog(prev => [
+      { value, found: !!employee, time: new Date().toLocaleTimeString() },
+      ...prev.slice(0, 9),
+    ]);
+  }, [findEmployee]);
 
   const handleScan = useCallback((result: string) => {
     const employee = findEmployee(result);
@@ -240,7 +249,32 @@ export default function Scanner() {
               exit={{ opacity: 0, y: -20 }}
               className="space-y-4"
             >
-              <QRScanner onScan={handleScan} isActive={step === 'scanning'} />
+              <QRScanner onScan={handleScan} onRawScan={handleRawScan} isActive={step === 'scanning'} />
+              
+              {/* Debug Card */}
+              <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Bug className="h-4 w-4" />
+                  <span>Debug — Leituras do Scanner</span>
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {employees.length} funcionário(s) cadastrados
+                  </span>
+                </div>
+                {debugLog.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">Nenhuma leitura ainda. Aponte a câmera para um QR Code.</p>
+                ) : (
+                  <div className="max-h-40 overflow-y-auto space-y-1">
+                    {debugLog.map((entry, i) => (
+                      <div key={i} className="flex items-center gap-2 text-xs font-mono p-1.5 rounded bg-secondary">
+                        <span className={entry.found ? 'text-green-500' : 'text-destructive'}>
+                          {entry.found ? '✓' : '✗'}
+                        </span>
+                        <span className="truncate flex-1 text-foreground">"{entry.value}"</span>
+                        <span className="text-muted-foreground">{entry.time}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}</div>
               
               {/* Manual input fallback */}
               {showManualInput ? (
