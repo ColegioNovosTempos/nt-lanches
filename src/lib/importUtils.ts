@@ -186,7 +186,7 @@ export function convertToEmployees(rows: ImportedRow[]): Employee[] {
     name: row.name.trim(),
     registration: row.registration.trim(),
     department: row.department.trim(),
-    qrCode: `EMP-${row.registration.trim()}`,
+    qrCode: `${row.name.trim()} ${row.registration.trim()}`,
     canWithdraw: true,
     allowedPeriods: ['morning', 'afternoon'] as const,
     createdAt: new Date(),
