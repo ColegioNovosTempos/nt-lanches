@@ -266,7 +266,7 @@ export default function Scanner() {
                   <div className="max-h-40 overflow-y-auto space-y-1">
                     {debugLog.map((entry, i) => (
                       <div key={i} className="flex items-center gap-2 text-xs font-mono p-1.5 rounded bg-secondary">
-                        <span className={entry.found ? 'text-green-500' : 'text-destructive'}>
+                        <span className={entry.found ? 'text-primary' : 'text-destructive'}>
                           {entry.found ? '✓' : '✗'}
                         </span>
                         <span className="truncate flex-1 text-foreground">"{entry.value}"</span>
@@ -399,6 +399,19 @@ export default function Scanner() {
                 <p className="text-muted-foreground mt-2 max-w-sm">
                   {errorMessage}
                 </p>
+                {debugLog.length > 0 ? (
+                  <div className="mt-4 rounded-lg border border-border bg-card p-3 text-left">
+                    <p className="text-xs font-semibold text-foreground">Último valor lido:</p>
+                    <p className="mt-1 break-all font-mono text-xs text-foreground">"{debugLog[0].value}"</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Resultado da busca: {debugLog[0].found ? 'encontrado' : 'não encontrado'}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Nenhuma leitura capturada pelo scanner nesta tentativa.
+                  </p>
+                )}
               </div>
               <Button onClick={handleReset} size="lg" variant="outline">
                 Tentar Novamente
