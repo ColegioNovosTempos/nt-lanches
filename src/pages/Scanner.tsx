@@ -270,38 +270,6 @@ export default function Scanner() {
                   </div>
                 )}</div>
               
-              {/* Manual input fallback */}
-              {showManualInput ? (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  className="flex gap-2"
-                >
-                  <Input
-                    placeholder="Digite a matrícula..."
-                    value={manualCode}
-                    onChange={(e) => setManualCode(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleManualSubmit()}
-                    className="flex-1"
-                    autoFocus
-                  />
-                  <Button onClick={handleManualSubmit} disabled={!manualCode.trim()}>
-                    Buscar
-                  </Button>
-                  <Button variant="ghost" onClick={() => setShowManualInput(false)}>
-                    <X className="h-4 w-4" />
-                  </Button>
-                </motion.div>
-              ) : (
-                <Button
-                  variant="outline"
-                  onClick={() => setShowManualInput(true)}
-                  className="w-full"
-                >
-                  <Keyboard className="h-4 w-4 mr-2" />
-                  Digitar matrícula manualmente
-                </Button>
-              )}
             </motion.div>
           )}
 
