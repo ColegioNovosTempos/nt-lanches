@@ -140,11 +140,10 @@ export function validateImportedRows(
     const rowNum = index + 1;
     const rowData = `${row.name}, ${row.registration}, ${row.department}`;
     
-    if (!row.name || !row.registration || !row.department) {
+    if (!row.name || !row.registration) {
       const missing = [];
       if (!row.name) missing.push('nome');
       if (!row.registration) missing.push('matrícula');
-      if (!row.department) missing.push('departamento');
       
       invalidRows.push({
         row: rowNum,
@@ -152,6 +151,11 @@ export function validateImportedRows(
         reason: `Campos obrigatórios faltando: ${missing.join(', ')}`,
       });
       return;
+    }
+    
+    // Default department if not provided
+    if (!row.department) {
+      row.department = 'Geral';
     }
     
     if (existingRegistrations.has(row.registration)) {
