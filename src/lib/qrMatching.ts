@@ -34,7 +34,14 @@ export function findEmployeeByQR(raw: string, employees: Employee[]): MatchResul
   let emp = employees.find(e => normalizeQRValue(e.qrCode) === normalized);
   if (emp) return { employee: emp, method: 'qrCode', normalizedValue: normalized };
 
-  // 2. Exact match on registration (normalized)
+  // 2. Match "NAME REGISTRATION" combination (normalized)
+  emp = employees.find(e => {
+    const combo = normalizeQRValue(`${e.name} ${e.registration}`);
+    return combo === normalized;
+  });
+  if (emp) return { employee: emp, method: 'qrCode', normalizedValue: normalized };
+
+  // 3. Exact match on registration (normalized)
   emp = employees.find(e => normalizeQRValue(e.registration) === normalized);
   if (emp) return { employee: emp, method: 'registration', normalizedValue: normalized };
 
