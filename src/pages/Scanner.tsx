@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, QrCode, Keyboard, Bug } from 'lucide-react';
+import { X, QrCode, Keyboard, Bug, ImageIcon } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { QRScanner } from '@/components/QRScanner';
 import { MealTypeSelector } from '@/components/MealTypeSelector';
@@ -14,6 +15,7 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useToast } from '@/hooks/use-toast';
 import { useAdmin } from '@/contexts/AdminContext';
 import { Employee, Withdrawal, MealType, Period, DEFAULT_SETTINGS, SystemSettings } from '@/types';
+import { findEmployeeByQR } from '@/lib/qrMatching';
 import { format, isToday } from 'date-fns';
 
 type ScannerStep = 'scanning' | 'select-meal' | 'success' | 'error' | 'blocked';
@@ -54,7 +56,7 @@ export default function Scanner() {
   const [blockReason, setBlockReason] = useState('');
   const [manualCode, setManualCode] = useState('');
   const [showManualInput, setShowManualInput] = useState(false);
-  const [debugLog, setDebugLog] = useState<Array<{ value: string; found: boolean; time: string }>>([]);
+  const [debugLog, setDebugLog] = useState<Array<{ value: string; found: boolean; time: string; method?: string; normalized?: string }>>([]);
   
   const [employees] = useLocalStorage<Employee[]>('employees', []);
   const [withdrawals, setWithdrawals] = useLocalStorage<Withdrawal[]>('withdrawals', []);
@@ -117,25 +119,17 @@ export default function Scanner() {
   }, [currentPeriod, settings, withdrawals]);
 
   const findEmployee = useCallback((result: string): Employee | undefined => {
-    const trimmed = result.trim();
-    // 1. Exact match on qrCode
-    let employee = employees.find((e) => e.qrCode === trimmed);
-    if (employee) return employee;
-    // 2. Match on registration
-    employee = employees.find((e) => e.registration === trimmed);
-    if (employee) return employee;
-    // 3. Scanned text contains registration or vice-versa
-    employee = employees.find((e) => trimmed.includes(e.registration) || e.registration.includes(trimmed));
-    return employee;
+    const match = findEmployeeByQR(result, employees);
+    return match.employee;
   }, [employees]);
 
   const handleRawScan = useCallback((value: string) => {
-    const employee = findEmployee(value);
+    const match = findEmployeeByQR(value, employees);
     setDebugLog(prev => [
-      { value, found: !!employee, time: new Date().toLocaleTimeString() },
+      { value, found: !!match.employee, time: new Date().toLocaleTimeString(), method: match.method, normalized: match.normalizedValue },
       ...prev.slice(0, 9),
     ]);
-  }, [findEmployee]);
+  }, [employees]);
 
   const handleScan = useCallback((result: string) => {
     const employee = findEmployee(result);
@@ -413,9 +407,17 @@ export default function Scanner() {
                   </p>
                 )}
               </div>
-              <Button onClick={handleReset} size="lg" variant="outline">
-                Tentar Novamente
-              </Button>
+              <div className="flex gap-3">
+                <Button onClick={handleReset} size="lg" variant="outline">
+                  Tentar Novamente
+                </Button>
+                <Link to="/admin/qr-diagnostics">
+                  <Button size="lg" variant="secondary">
+                    <ImageIcon className="h-4 w-4 mr-2" />
+                    Diagnosticar por imagem
+                  </Button>
+                </Link>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

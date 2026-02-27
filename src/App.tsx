@@ -12,6 +12,7 @@ import AdminEmployees from "./pages/AdminEmployees";
 import AdminSettings from "./pages/AdminSettings";
 import AdminDashboard from "./pages/AdminDashboard";
 import EmployeeQRCodes from "./pages/EmployeeQRCodes";
+import QRDiagnostics from "./pages/QRDiagnostics";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -64,6 +65,14 @@ const App = () => (
               element={
                 <AdminGuard>
                   <AdminSettings />
+                </AdminGuard>
+              } 
+            />
+            <Route 
+              path="/admin/qr-diagnostics" 
+              element={
+                <AdminGuard>
+                  <QRDiagnostics />
                 </AdminGuard>
               } 
             />
