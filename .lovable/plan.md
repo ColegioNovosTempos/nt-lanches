@@ -1,16 +1,20 @@
 
 
-## Problema identificado
+## Diagnóstico
 
-O scanner procura funcionários comparando o valor lido do QR Code com o campo `employee.qrCode`, que é gerado automaticamente como `EMP-334-1234567890-abc123def` na importacao. Porém, os QR Codes físicos que voce tem (como o da Ana Claudia, matricula 334) provavelmente contém um valor diferente -- talvez apenas a matrícula "334", ou o nome, ou outro formato.
+O problema pode ser que o scanner lê o QR code mas o valor decodificado não corresponde a nenhum funcionário, **ou** que o scanner nem consegue ler. Para descobrir qual dos dois, preciso ver o que está acontecendo.
 
-Por isso, o scanner nunca encontra o funcionário e mostra "Funcionário não encontrado".
+## Plano
 
-## Solucao
+1. **Adicionar modo debug no Scanner** — Exibir na tela o último valor lido pelo scanner e o resultado da busca (encontrado/não encontrado). Assim, quando você escanear um QR code, vai aparecer na tela exatamente o texto que foi decodificado e poderemos comparar com os dados dos funcionários.
 
-1. **`src/pages/Scanner.tsx`** -- Alterar `handleScan` para procurar o funcionário de 3 formas: primeiro pelo campo `qrCode` (match exato), depois pela matrícula (`registration`), e por ultimo verificando se o texto escaneado contém a matrícula. Isso garante compatibilidade com QR codes gerados pelo sistema e com QR codes externos/pré-existentes.
+2. **Adicionar log visível de tentativas** — Mostrar uma lista das últimas tentativas de scan com o valor lido, para que possamos ver se o scanner está lendo algo ou não.
 
-2. **`src/lib/importUtils.ts`** -- Alterar `convertToEmployees` para gerar o `qrCode` baseado apenas na matrícula (ex: `EMP-334`) sem timestamp/random, tornando-o previsível e reprodutível. Isso permite que QR codes gerados pelo app correspondam a um formato fixo.
+### Alterações
 
-3. **Adicionar campo de entrada manual** -- Na tela do scanner, adicionar um botão/input para digitar a matrícula manualmente como fallback, caso a câmera falhe ou o QR code nao seja reconhecido.
+- **`src/pages/Scanner.tsx`**: Adicionar estado `lastScannedValue` que mostra o último valor decodificado pelo scanner. Exibir um card de debug abaixo do scanner mostrando esse valor e quantos funcionários existem no localStorage.
+
+- **`src/components/QRScanner.tsx`**: Adicionar callback extra para informar cada tentativa de leitura (mesmo que falhe na busca), para debug.
+
+Isso nos permitirá ver exatamente o que está acontecendo quando você escaneia um QR code no celular.
 
