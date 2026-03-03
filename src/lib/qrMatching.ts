@@ -15,7 +15,7 @@ export function normalizeQRValue(raw: string): string {
   return removeAccents(
     raw
       .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '') // invisible chars
-      .replace(/\s*-\s*/g, ' ') // normalize " - " separators to space
+      .replace(/[_\-–—]/g, ' ') // normalize underscores, hyphens, dashes to space
       .replace(/\s+/g, ' ') // collapse multiple spaces
       .trim()
   ).toUpperCase();

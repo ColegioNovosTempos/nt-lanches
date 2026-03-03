@@ -59,7 +59,7 @@ export default function EmployeeQRCodes() {
               >
                 <div className="p-3 bg-background rounded-lg">
                   <QRCodeSVG
-                    value={employee.registration}
+                    value={employee.qrCode || `${employee.name} ${employee.registration}`}
                     size={150}
                     level="H"
                     includeMargin
