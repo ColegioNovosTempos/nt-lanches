@@ -1,16 +1,24 @@
 import { Employee } from '@/types';
 
 /**
+ * Remove accents/diacritics from a string.
+ */
+function removeAccents(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
  * Normalize a scanned QR value for matching:
- * trim, remove invisible chars, uppercase.
+ * trim, remove invisible chars, remove accents, uppercase.
  */
 export function normalizeQRValue(raw: string): string {
-  return raw
-    .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '') // invisible chars
-    .replace(/\s*-\s*/g, ' ') // normalize " - " separators to space
-    .replace(/\s+/g, ' ') // collapse multiple spaces
-    .trim()
-    .toUpperCase();
+  return removeAccents(
+    raw
+      .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '') // invisible chars
+      .replace(/\s*-\s*/g, ' ') // normalize " - " separators to space
+      .replace(/\s+/g, ' ') // collapse multiple spaces
+      .trim()
+  ).toUpperCase();
 }
 
 /**
@@ -20,10 +28,29 @@ function digitsOnly(s: string): string {
   return s.replace(/\D/g, '');
 }
 
+/**
+ * Split a value into text part and numeric part.
+ * E.g. "LUCAS ISRAEL 328" → { text: "LUCAS ISRAEL", numbers: "328" }
+ */
+function splitTextAndNumbers(s: string): { text: string; numbers: string } {
+  // Find the last group of digits
+  const match = s.match(/^(.*?)\s*(\d+)\s*$/);
+  if (match) {
+    return { text: match[1].trim(), numbers: match[2] };
+  }
+  // Try first group of digits
+  const match2 = s.match(/^(\d+)\s+(.*)$/);
+  if (match2) {
+    return { text: match2[2].trim(), numbers: match2[1] };
+  }
+  return { text: s, numbers: '' };
+}
+
 export interface MatchResult {
   employee: Employee | undefined;
-  method: 'qrCode' | 'registration' | 'digits' | 'partial' | 'none';
+  method: 'qrCode' | 'registration' | 'digits' | 'partial' | 'nameReg' | 'none';
   normalizedValue: string;
+  strategies?: string[];
 }
 
 /**
@@ -31,35 +58,65 @@ export interface MatchResult {
  */
 export function findEmployeeByQR(raw: string, employees: Employee[]): MatchResult {
   const normalized = normalizeQRValue(raw);
-  
+  const strategies: string[] = [];
+
   // 1. Exact match on qrCode (normalized)
   let emp = employees.find(e => normalizeQRValue(e.qrCode) === normalized);
-  if (emp) return { employee: emp, method: 'qrCode', normalizedValue: normalized };
+  strategies.push(`1-qrCode: ${emp ? '✓' : '✗'}`);
+  if (emp) return { employee: emp, method: 'qrCode', normalizedValue: normalized, strategies };
 
   // 2. Match "NAME REGISTRATION" combination (normalized)
   emp = employees.find(e => {
     const combo = normalizeQRValue(`${e.name} ${e.registration}`);
     return combo === normalized;
   });
-  if (emp) return { employee: emp, method: 'qrCode', normalizedValue: normalized };
+  strategies.push(`2-combo: ${emp ? '✓' : '✗'}`);
+  if (emp) return { employee: emp, method: 'qrCode', normalizedValue: normalized, strategies };
 
   // 3. Exact match on registration (normalized)
   emp = employees.find(e => normalizeQRValue(e.registration) === normalized);
-  if (emp) return { employee: emp, method: 'registration', normalizedValue: normalized };
+  strategies.push(`3-reg: ${emp ? '✓' : '✗'}`);
+  if (emp) return { employee: emp, method: 'registration', normalizedValue: normalized, strategies };
 
-  // 3. Digits-only fallback
+  // 4. Name+Registration split: extract text and number parts, match separately
+  const { text: scannedText, numbers: scannedNumbers } = splitTextAndNumbers(normalized);
+  if (scannedNumbers && scannedText) {
+    emp = employees.find(e => {
+      const empReg = normalizeQRValue(e.registration);
+      const empName = normalizeQRValue(e.name);
+      // Registration must match (exact or digits)
+      const regMatch = empReg === scannedNumbers || digitsOnly(empReg) === scannedNumbers;
+      // Name: either contains or is contained
+      const nameMatch = scannedText.includes(empName) || empName.includes(scannedText);
+      return regMatch && nameMatch;
+    });
+    strategies.push(`4-nameReg(text="${scannedText}",num="${scannedNumbers}"): ${emp ? '✓' : '✗'}`);
+    if (emp) return { employee: emp, method: 'nameReg', normalizedValue: normalized, strategies };
+
+    // 4b. Registration only match when split succeeds
+    emp = employees.find(e => {
+      const empReg = digitsOnly(e.registration);
+      return empReg === scannedNumbers;
+    });
+    strategies.push(`4b-regOnly(num="${scannedNumbers}"): ${emp ? '✓' : '✗'}`);
+    if (emp) return { employee: emp, method: 'registration', normalizedValue: normalized, strategies };
+  }
+
+  // 5. Digits-only fallback
   const digits = digitsOnly(normalized);
   if (digits.length >= 3) {
     emp = employees.find(e => digitsOnly(e.registration) === digits);
-    if (emp) return { employee: emp, method: 'digits', normalizedValue: normalized };
+    strategies.push(`5-digits("${digits}"): ${emp ? '✓' : '✗'}`);
+    if (emp) return { employee: emp, method: 'digits', normalizedValue: normalized, strategies };
   }
 
-  // 4. Partial / contains
+  // 6. Partial / contains
   emp = employees.find(e => 
     normalized.includes(normalizeQRValue(e.registration)) || 
     normalizeQRValue(e.registration).includes(normalized)
   );
-  if (emp) return { employee: emp, method: 'partial', normalizedValue: normalized };
+  strategies.push(`6-partial: ${emp ? '✓' : '✗'}`);
+  if (emp) return { employee: emp, method: 'partial', normalizedValue: normalized, strategies };
 
-  return { employee: undefined, method: 'none', normalizedValue: normalized };
+  return { employee: undefined, method: 'none', normalizedValue: normalized, strategies };
 }

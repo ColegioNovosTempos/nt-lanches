@@ -56,7 +56,7 @@ export default function Scanner() {
   const [blockReason, setBlockReason] = useState('');
   const [manualCode, setManualCode] = useState('');
   const [showManualInput, setShowManualInput] = useState(false);
-  const [debugLog, setDebugLog] = useState<Array<{ value: string; found: boolean; time: string; method?: string; normalized?: string }>>([]);
+  const [debugLog, setDebugLog] = useState<Array<{ value: string; found: boolean; time: string; method?: string; normalized?: string; strategies?: string[] }>>([]);
   
   const [employees] = useLocalStorage<Employee[]>('employees', []);
   const [withdrawals, setWithdrawals] = useLocalStorage<Withdrawal[]>('withdrawals', []);
@@ -126,7 +126,7 @@ export default function Scanner() {
   const handleRawScan = useCallback((value: string) => {
     const match = findEmployeeByQR(value, employees);
     setDebugLog(prev => [
-      { value, found: !!match.employee, time: new Date().toLocaleTimeString(), method: match.method, normalized: match.normalizedValue },
+      { value, found: !!match.employee, time: new Date().toLocaleTimeString(), method: match.method, normalized: match.normalizedValue, strategies: match.strategies },
       ...prev.slice(0, 9),
     ]);
   }, [employees]);
@@ -254,21 +254,50 @@ export default function Scanner() {
                     {employees.length} funcionário(s) cadastrados
                   </span>
                 </div>
+                
+                {/* Show first 5 registered employees for comparison */}
+                {employees.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold text-muted-foreground">Funcionários cadastrados (primeiros 5):</p>
+                    <div className="max-h-28 overflow-y-auto space-y-0.5">
+                      {employees.slice(0, 5).map((emp, i) => (
+                        <div key={i} className="text-xs font-mono p-1 rounded bg-secondary text-foreground">
+                          #{emp.registration} | {emp.name} | qr: "{emp.qrCode}"
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {debugLog.length === 0 ? (
                   <p className="text-xs text-muted-foreground">Nenhuma leitura ainda. Aponte a câmera para um QR Code.</p>
                 ) : (
-                  <div className="max-h-40 overflow-y-auto space-y-1">
+                  <div className="max-h-60 overflow-y-auto space-y-2">
                     {debugLog.map((entry, i) => (
-                      <div key={i} className="flex items-center gap-2 text-xs font-mono p-1.5 rounded bg-secondary">
-                        <span className={entry.found ? 'text-primary' : 'text-destructive'}>
-                          {entry.found ? '✓' : '✗'}
-                        </span>
-                        <span className="truncate flex-1 text-foreground">"{entry.value}"</span>
-                        <span className="text-muted-foreground">{entry.time}</span>
+                      <div key={i} className="text-xs font-mono p-2 rounded bg-secondary space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className={entry.found ? 'text-primary' : 'text-destructive'}>
+                            {entry.found ? '✓' : '✗'}
+                          </span>
+                          <span className="truncate flex-1 text-foreground">"{entry.value}"</span>
+                          <span className="text-muted-foreground">{entry.time}</span>
+                        </div>
+                        <div className="text-muted-foreground pl-4">
+                          Normalizado: "{entry.normalized}"
+                          {entry.method && <span> | Método: {entry.method}</span>}
+                        </div>
+                        {entry.strategies && (
+                          <div className="text-muted-foreground pl-4 space-y-0.5">
+                            {entry.strategies.map((s, j) => (
+                              <div key={j}>{s}</div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
-                )}</div>
+                )}
+              </div>
               
             </motion.div>
           )}
