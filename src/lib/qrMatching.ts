@@ -7,6 +7,8 @@ import { Employee } from '@/types';
 export function normalizeQRValue(raw: string): string {
   return raw
     .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '') // invisible chars
+    .replace(/\s*-\s*/g, ' ') // normalize " - " separators to space
+    .replace(/\s+/g, ' ') // collapse multiple spaces
     .trim()
     .toUpperCase();
 }
