@@ -14,7 +14,122 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      employees: {
+        Row: {
+          allowed_periods: string[]
+          can_withdraw: boolean
+          created_at: string
+          department: string
+          id: string
+          max_withdrawals_per_day: number | null
+          name: string
+          qr_code: string
+          registration: string
+          special_schedule_end: string | null
+          special_schedule_start: string | null
+        }
+        Insert: {
+          allowed_periods?: string[]
+          can_withdraw?: boolean
+          created_at?: string
+          department?: string
+          id?: string
+          max_withdrawals_per_day?: number | null
+          name: string
+          qr_code: string
+          registration: string
+          special_schedule_end?: string | null
+          special_schedule_start?: string | null
+        }
+        Update: {
+          allowed_periods?: string[]
+          can_withdraw?: boolean
+          created_at?: string
+          department?: string
+          id?: string
+          max_withdrawals_per_day?: number | null
+          name?: string
+          qr_code?: string
+          registration?: string
+          special_schedule_end?: string | null
+          special_schedule_start?: string | null
+        }
+        Relationships: []
+      }
+      system_settings: {
+        Row: {
+          admin_pin: string
+          afternoon_end: string
+          afternoon_start: string
+          block_after_withdrawal: boolean
+          id: string
+          max_withdrawals_per_day: number
+          morning_end: string
+          morning_start: string
+          updated_at: string
+        }
+        Insert: {
+          admin_pin?: string
+          afternoon_end?: string
+          afternoon_start?: string
+          block_after_withdrawal?: boolean
+          id?: string
+          max_withdrawals_per_day?: number
+          morning_end?: string
+          morning_start?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_pin?: string
+          afternoon_end?: string
+          afternoon_start?: string
+          block_after_withdrawal?: boolean
+          id?: string
+          max_withdrawals_per_day?: number
+          morning_end?: string
+          morning_start?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      withdrawals: {
+        Row: {
+          date: string
+          employee_id: string
+          employee_name: string
+          employee_registration: string
+          id: string
+          meal_type: string
+          period: string
+        }
+        Insert: {
+          date?: string
+          employee_id: string
+          employee_name: string
+          employee_registration: string
+          id?: string
+          meal_type: string
+          period: string
+        }
+        Update: {
+          date?: string
+          employee_id?: string
+          employee_name?: string
+          employee_registration?: string
+          id?: string
+          meal_type?: string
+          period?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "withdrawals_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
