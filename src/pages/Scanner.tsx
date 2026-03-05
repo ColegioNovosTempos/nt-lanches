@@ -118,10 +118,6 @@ export default function Scanner() {
     return { valid: true, reason: '' };
   }, [currentPeriod, settings, withdrawals]);
 
-  const findEmployee = useCallback((result: string): Employee | undefined => {
-    const match = findEmployeeByQR(result, employees);
-    return match.employee;
-  }, [employees]);
 
   const handleRawScan = useCallback((value: string) => {
     const match = findEmployeeByQR(value, employees);
@@ -139,25 +135,38 @@ export default function Scanner() {
   }, [employees]);
 
   const handleScan = useCallback((result: string) => {
-    const employee = findEmployee(result);
+    const match = findEmployeeByQR(result, employees);
     
-    if (employee) {
-      const validation = validateWithdrawal(employee);
+    console.log('[SCAN-MATCH] Input:', JSON.stringify(result));
+    console.log('[SCAN-MATCH] Normalized:', match.normalizedValue);
+    console.log('[SCAN-MATCH] Method:', match.method);
+    console.log('[SCAN-MATCH] Employee:', match.employee?.name || 'NOT FOUND');
+    console.log('[SCAN-MATCH] Strategies:', match.strategies);
+    console.log('[SCAN-MATCH] Employees in DB:', employees.length);
+    if (employees.length > 0) {
+      console.log('[SCAN-MATCH] Sample employees:', employees.slice(0, 5).map(e => `${e.name} (${e.registration}) qr="${e.qrCode}"`));
+    }
+    
+    if (match.employee) {
+      const validation = validateWithdrawal(match.employee);
       
       if (!validation.valid) {
-        setScannedEmployee(employee);
+        setScannedEmployee(match.employee);
         setBlockReason(validation.reason);
         setStep('blocked');
         return;
       }
       
-      setScannedEmployee(employee);
+      setScannedEmployee(match.employee);
       setStep('select-meal');
     } else {
-      setErrorMessage('Funcionário não encontrado. Verifique se o QR Code está cadastrado.');
+      // Extract registration number for display
+      const numbers = result.match(/\d+/g);
+      const extractedReg = numbers ? numbers[numbers.length - 1] : 'nenhum';
+      setErrorMessage(`Funcionário não encontrado.\n\nValor lido: "${result}"\nMatrícula extraída: ${extractedReg}\nTotal cadastrados: ${employees.length}\n\nVerifique se este funcionário está cadastrado no sistema.`);
       setStep('error');
     }
-  }, [findEmployee, validateWithdrawal]);
+  }, [employees, validateWithdrawal]);
 
   const handleManualSubmit = () => {
     if (!manualCode.trim()) return;
@@ -391,24 +400,41 @@ export default function Scanner() {
               >
                 <X className="h-12 w-12 text-destructive-foreground" />
               </motion.div>
-              <div className="text-center">
+              <div className="text-center max-w-sm">
                 <h2 className="font-display text-2xl font-bold text-foreground">
-                  Erro na Leitura
+                  Funcionário Não Encontrado
                 </h2>
-                <p className="text-muted-foreground mt-2 max-w-sm">
-                  {errorMessage}
-                </p>
-                {debugLog.length > 0 ? (
-                  <div className="mt-4 rounded-lg border border-border bg-card p-3 text-left">
-                    <p className="text-xs font-semibold text-foreground">Último valor lido:</p>
-                    <p className="mt-1 break-all font-mono text-xs text-foreground">"{debugLog[0].value}"</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Resultado da busca: {debugLog[0].found ? 'encontrado' : 'não encontrado'}
-                    </p>
+                {debugLog.length > 0 && (
+                  <div className="mt-4 rounded-lg border border-border bg-card p-3 text-left space-y-2">
+                    <p className="text-xs font-semibold text-foreground">📋 Detalhes da leitura:</p>
+                    <div className="text-xs font-mono space-y-1">
+                      <p className="text-foreground"><span className="text-muted-foreground">Valor bruto:</span> "{debugLog[0].value}"</p>
+                      <p className="text-foreground"><span className="text-muted-foreground">Normalizado:</span> "{debugLog[0].normalized}"</p>
+                      <p className="text-foreground"><span className="text-muted-foreground">Método:</span> {debugLog[0].method}</p>
+                    </div>
+                    {debugLog[0].strategies && (
+                      <details className="text-xs">
+                        <summary className="text-muted-foreground cursor-pointer">Ver estratégias tentadas ({debugLog[0].strategies.length})</summary>
+                        <div className="mt-1 pl-2 space-y-0.5 font-mono text-muted-foreground">
+                          {debugLog[0].strategies.map((s, j) => (
+                            <div key={j}>{s}</div>
+                          ))}
+                        </div>
+                      </details>
+                    )}
+                    <div className="border-t border-border pt-2">
+                      <p className="text-xs text-muted-foreground">
+                        {employees.length === 0 
+                          ? '⚠️ Nenhum funcionário cadastrado! Cadastre funcionários primeiro.'
+                          : `${employees.length} funcionário(s) cadastrados. Verifique se a matrícula do QR corresponde a um cadastro.`
+                        }
+                      </p>
+                    </div>
                   </div>
-                ) : (
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    Nenhuma leitura capturada pelo scanner nesta tentativa.
+                )}
+                {debugLog.length === 0 && (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    {errorMessage}
                   </p>
                 )}
               </div>
