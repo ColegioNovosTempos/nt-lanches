@@ -125,6 +125,13 @@ export default function Scanner() {
 
   const handleRawScan = useCallback((value: string) => {
     const match = findEmployeeByQR(value, employees);
+    console.log('[SCAN-DEBUG] Raw value:', JSON.stringify(value));
+    console.log('[SCAN-DEBUG] Employees count:', employees.length);
+    console.log('[SCAN-DEBUG] Match result:', match.method, match.employee?.name || 'NOT FOUND');
+    console.log('[SCAN-DEBUG] Strategies:', match.strategies);
+    if (employees.length > 0) {
+      console.log('[SCAN-DEBUG] First 3 employees:', employees.slice(0, 3).map(e => ({ reg: e.registration, name: e.name, qr: e.qrCode })));
+    }
     setDebugLog(prev => [
       { value, found: !!match.employee, time: new Date().toLocaleTimeString(), method: match.method, normalized: match.normalizedValue, strategies: match.strategies },
       ...prev.slice(0, 9),

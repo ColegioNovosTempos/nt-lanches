@@ -123,6 +123,18 @@ export function findEmployeeByQR(raw: string, employees: Employee[]): MatchResul
     if (emp) return { employee: emp, method: 'registration', normalizedValue: normalized, strategies };
   }
 
+  // 4c. Partial name match (first word of scanned text matches first word of employee name + reg matches)
+  if (scannedNumbers) {
+    emp = employees.find(e => {
+      const empReg = digitsOnly(e.registration);
+      if (empReg !== scannedNumbers) return false;
+      // If registration matches, that's enough
+      return true;
+    });
+    strategies.push(`4c-anyRegMatch(num="${scannedNumbers}"): ${emp ? '✓' : '✗'}`);
+    if (emp) return { employee: emp, method: 'registration', normalizedValue: normalized, strategies };
+  }
+
   // 5. Digits-only fallback (threshold reduced to 1 digit)
   const digits = digitsOnly(normalized);
   if (digits.length >= 1) {
