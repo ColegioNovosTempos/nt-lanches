@@ -41,14 +41,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useEmployees } from '@/hooks/useEmployees';
+import { useWithdrawals } from '@/hooks/useWithdrawals';
 import { useToast } from '@/hooks/use-toast';
-import { Employee, Period, Withdrawal } from '@/types';
+import { Employee, Period } from '@/types';
 import { ImportEmployeesDialog } from '@/components/ImportEmployeesDialog';
 
 export default function AdminEmployees() {
-  const [employees, setEmployees] = useLocalStorage<Employee[]>('employees', []);
-  const [withdrawals, setWithdrawals] = useLocalStorage<Withdrawal[]>('withdrawals', []);
+  const { employees, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees } = useEmployees();
+  const { deleteAllWithdrawals, deleteByEmployeeId } = useWithdrawals();
   const [searchTerm, setSearchTerm] = useState('');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -68,55 +69,37 @@ export default function AdminEmployees() {
       e.department.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleAddEmployee = () => {
+  const handleAddEmployee = async () => {
     if (!newEmployee.name || !newEmployee.registration || !newEmployee.department) {
-      toast({
-        title: 'Erro',
-        description: 'Preencha todos os campos',
-        variant: 'destructive',
-      });
+      toast({ title: 'Erro', description: 'Preencha todos os campos', variant: 'destructive' });
       return;
     }
-
-    if (employees.some((e) => e.registration === newEmployee.registration)) {
-      toast({
-        title: 'Erro',
-        description: 'Já existe um funcionário com esta matrícula',
-        variant: 'destructive',
-      });
+    if (employees.some((e) => e.registration === newEmployee.registration.trim())) {
+      toast({ title: 'Erro', description: 'Já existe um funcionário com esta matrícula', variant: 'destructive' });
       return;
     }
-
-    const employee: Employee = {
-      id: crypto.randomUUID(),
-      name: newEmployee.name.trim(),
-      registration: newEmployee.registration.trim(),
-      department: newEmployee.department.trim(),
-      qrCode: `${newEmployee.name.trim()} ${newEmployee.registration.trim()}`,
-      canWithdraw: true,
-      allowedPeriods: ['morning', 'afternoon'],
-      createdAt: new Date(),
-    };
-
-    setEmployees([...employees, employee]);
-    setNewEmployee({ name: '', registration: '', department: '' });
-    setAddDialogOpen(false);
-    
-    toast({
-      title: 'Funcionário cadastrado!',
-      description: `${employee.name} foi adicionado com sucesso`,
-    });
+    try {
+      await addEmployee({
+        name: newEmployee.name.trim(),
+        registration: newEmployee.registration.trim(),
+        department: newEmployee.department.trim(),
+        qrCode: `${newEmployee.name.trim()} ${newEmployee.registration.trim()}`,
+        canWithdraw: true,
+        allowedPeriods: ['morning', 'afternoon'],
+      });
+      setNewEmployee({ name: '', registration: '', department: '' });
+      setAddDialogOpen(false);
+      toast({ title: 'Funcionário cadastrado!', description: `${newEmployee.name} foi adicionado com sucesso` });
+    } catch (error: any) {
+      toast({ title: 'Erro', description: error.message || 'Erro ao cadastrar', variant: 'destructive' });
+    }
   };
 
-  const handleDeleteEmployee = (id: string) => {
+  const handleDeleteEmployee = async (id: string) => {
     const employee = employees.find((e) => e.id === id);
-    setEmployees(employees.filter((e) => e.id !== id));
-    setWithdrawals(withdrawals.filter((w) => w.employeeId !== id));
-    
-    toast({
-      title: 'Funcionário removido',
-      description: `${employee?.name} foi removido do sistema`,
-    });
+    await deleteByEmployeeId(id);
+    await deleteEmployee(id);
+    toast({ title: 'Funcionário removido', description: `${employee?.name} foi removido do sistema` });
   };
 
   const handleEditEmployee = (employee: Employee) => {
@@ -124,34 +107,20 @@ export default function AdminEmployees() {
     setEditDialogOpen(true);
   };
 
-  const handleSaveEmployee = () => {
+  const handleSaveEmployee = async () => {
     if (!editingEmployee) return;
-
-    setEmployees(employees.map(e => 
-      e.id === editingEmployee.id ? editingEmployee : e
-    ));
-    
+    await updateEmployee(editingEmployee.id, editingEmployee);
     setEditDialogOpen(false);
     setEditingEmployee(null);
-    
-    toast({
-      title: 'Funcionário atualizado!',
-      description: `${editingEmployee.name} foi atualizado com sucesso.`,
-    });
+    toast({ title: 'Funcionário atualizado!', description: `${editingEmployee.name} foi atualizado com sucesso.` });
   };
 
-  const toggleCanWithdraw = (employeeId: string) => {
-    setEmployees(employees.map(e => {
-      if (e.id === employeeId) {
-        const newStatus = !e.canWithdraw;
-        toast({
-          title: newStatus ? 'Funcionário liberado' : 'Funcionário bloqueado',
-          description: `${e.name} ${newStatus ? 'pode' : 'não pode'} retirar lanche.`,
-        });
-        return { ...e, canWithdraw: newStatus };
-      }
-      return e;
-    }));
+  const toggleCanWithdraw = async (employeeId: string) => {
+    const emp = employees.find(e => e.id === employeeId);
+    if (!emp) return;
+    const newStatus = !emp.canWithdraw;
+    await updateEmployee(employeeId, { canWithdraw: newStatus });
+    toast({ title: newStatus ? 'Funcionário liberado' : 'Funcionário bloqueado', description: `${emp.name} ${newStatus ? 'pode' : 'não pode'} retirar lanche.` });
   };
 
   const handlePeriodChange = (period: Period, checked: boolean) => {
@@ -164,12 +133,13 @@ export default function AdminEmployees() {
     setEditingEmployee({ ...editingEmployee, allowedPeriods: newPeriods });
   };
 
-  const handleImportEmployees = (newEmployees: Employee[]) => {
-    setEmployees([...employees, ...newEmployees]);
-    toast({
-      title: 'Importação concluída!',
-      description: `${newEmployees.length} funcionários foram importados com sucesso.`,
-    });
+  const handleImportEmployees = async (newEmployees: Employee[]) => {
+    try {
+      await importEmployees(newEmployees);
+      toast({ title: 'Importação concluída!', description: `${newEmployees.length} funcionários foram importados com sucesso.` });
+    } catch (error: any) {
+      toast({ title: 'Erro na importação', description: error.message, variant: 'destructive' });
+    }
   };
 
   return (
@@ -217,9 +187,9 @@ export default function AdminEmployees() {
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancelar</AlertDialogCancel>
                     <AlertDialogAction
-                      onClick={() => {
-                        setEmployees([]);
-                        setWithdrawals([]);
+                      onClick={async () => {
+                        await deleteAllWithdrawals();
+                        await deleteAllEmployees();
                         toast({
                           title: 'Todos os funcionários removidos',
                           description: 'A base foi limpa com sucesso.',

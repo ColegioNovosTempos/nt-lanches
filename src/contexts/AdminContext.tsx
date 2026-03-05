@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useSettings } from '@/hooks/useSettings';
 import { SystemSettings, DEFAULT_SETTINGS } from '@/types';
 
 interface AdminContextType {
@@ -8,6 +8,7 @@ interface AdminContextType {
   logout: () => void;
   settings: SystemSettings;
   updateSettings: (newSettings: Partial<SystemSettings>) => void;
+  settingsLoading: boolean;
 }
 
 const AdminContext = createContext<AdminContextType | undefined>(undefined);
@@ -17,7 +18,7 @@ const ADMIN_TIMEOUT = 30 * 60 * 1000; // 30 minutes
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [lastActivity, setLastActivity] = useState<number | null>(null);
-  const [settings, setSettings] = useLocalStorage<SystemSettings>('system-settings', DEFAULT_SETTINGS);
+  const { settings, updateSettings: updateSettingsDb, loading: settingsLoading } = useSettings();
 
   // Check session on mount
   useEffect(() => {
@@ -53,7 +54,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         sessionStorage.removeItem('admin-session');
         sessionStorage.removeItem('admin-last-activity');
       }
-    }, 60000); // Check every minute
+    }, 60000);
 
     return () => clearInterval(interval);
   }, [isAdmin, lastActivity]);
@@ -75,12 +76,12 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const updateSettings = useCallback((newSettings: Partial<SystemSettings>) => {
-    setSettings(prev => ({ ...prev, ...newSettings }));
+    updateSettingsDb(newSettings);
     updateActivity();
-  }, [setSettings, updateActivity]);
+  }, [updateSettingsDb, updateActivity]);
 
   return (
-    <AdminContext.Provider value={{ isAdmin, login, logout, settings, updateSettings }}>
+    <AdminContext.Provider value={{ isAdmin, login, logout, settings, updateSettings, settingsLoading }}>
       {children}
     </AdminContext.Provider>
   );

@@ -1,0 +1,76 @@
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Withdrawal, MealType, Period } from '@/types';
+
+function mapDbToWithdrawal(row: any): Withdrawal {
+  return {
+    id: row.id,
+    employeeId: row.employee_id,
+    employeeName: row.employee_name,
+    employeeRegistration: row.employee_registration,
+    mealType: row.meal_type as MealType,
+    period: row.period as Period,
+    date: new Date(row.date),
+  };
+}
+
+export function useWithdrawals() {
+  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchWithdrawals = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('withdrawals')
+      .select('*')
+      .order('date', { ascending: false });
+    
+    if (error) {
+      console.error('Error fetching withdrawals:', error);
+      return;
+    }
+    setWithdrawals((data || []).map(mapDbToWithdrawal));
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchWithdrawals();
+
+    const channel = supabase
+      .channel('withdrawals-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawals' }, () => {
+        fetchWithdrawals();
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [fetchWithdrawals]);
+
+  const addWithdrawal = useCallback(async (w: Omit<Withdrawal, 'id'>) => {
+    const { error } = await supabase.from('withdrawals').insert({
+      employee_id: w.employeeId,
+      employee_name: w.employeeName,
+      employee_registration: w.employeeRegistration,
+      meal_type: w.mealType,
+      period: w.period,
+      date: w.date instanceof Date ? w.date.toISOString() : w.date,
+    });
+    if (error) throw error;
+  }, []);
+
+  const deleteWithdrawal = useCallback(async (id: string) => {
+    const { error } = await supabase.from('withdrawals').delete().eq('id', id);
+    if (error) throw error;
+  }, []);
+
+  const deleteAllWithdrawals = useCallback(async () => {
+    const { error } = await supabase.from('withdrawals').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    if (error) throw error;
+  }, []);
+
+  const deleteByEmployeeId = useCallback(async (employeeId: string) => {
+    const { error } = await supabase.from('withdrawals').delete().eq('employee_id', employeeId);
+    if (error) throw error;
+  }, []);
+
+  return { withdrawals, loading, addWithdrawal, deleteWithdrawal, deleteAllWithdrawals, deleteByEmployeeId, refetch: fetchWithdrawals };
+}
