@@ -26,20 +26,29 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
       await html5QrCode.start(
         { facingMode: 'environment' },
         {
-          fps: 10,
-          qrbox: { width: 250, height: 250 },
+          fps: 15,
+          qrbox: { width: 300, height: 300 },
+          aspectRatio: 1,
+          disableFlip: false,
         },
         (decodedText) => {
+          console.log('[QR-SCAN] ✅ Decoded:', decodedText);
           onRawScan?.(decodedText);
           onScan(decodedText);
         },
-        () => {}
+        (errorMessage) => {
+          // Only log occasionally to avoid spam
+          if (Math.random() < 0.01) {
+            console.log('[QR-SCAN] ⏳ Scanning...', errorMessage);
+          }
+        }
       );
 
       setIsScanning(true);
       setError(null);
+      console.log('[QR-SCAN] 📷 Scanner started successfully');
     } catch (err) {
-      console.error('Error starting scanner:', err);
+      console.error('[QR-SCAN] ❌ Error starting scanner:', err);
       setError('Não foi possível acessar a câmera. Verifique as permissões.');
     }
   };

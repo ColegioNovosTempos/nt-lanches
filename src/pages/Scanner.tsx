@@ -245,6 +245,34 @@ export default function Scanner() {
             >
               <QRScanner onScan={handleScan} onRawScan={handleRawScan} isActive={step === 'scanning'} />
               
+              {/* Manual Input Fallback */}
+              <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowManualInput(!showManualInput)}
+                  className="w-full flex items-center gap-2"
+                >
+                  <Keyboard className="h-4 w-4" />
+                  {showManualInput ? 'Ocultar entrada manual' : 'Digitar matrícula manualmente'}
+                </Button>
+                
+                {showManualInput && (
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Digite a matrícula ou nome..."
+                      value={manualCode}
+                      onChange={(e) => setManualCode(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleManualSubmit()}
+                      className="flex-1"
+                      autoFocus
+                    />
+                    <Button onClick={handleManualSubmit} disabled={!manualCode.trim()}>
+                      Buscar
+                    </Button>
+                  </div>
+                )}
+              </div>
+
               {/* Debug Card */}
               <div className="rounded-xl border border-border bg-card p-4 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-foreground">

@@ -29,6 +29,29 @@ function digitsOnly(s: string): string {
 }
 
 /**
+ * Extract all numeric substrings from a value.
+ */
+function extractAllNumbers(s: string): string[] {
+  return s.match(/\d+/g) || [];
+}
+
+/**
+ * Try to extract a path/query number from a URL-like string.
+ * E.g. "https://site.com/aluno/232" → "232"
+ */
+function extractNumberFromURL(s: string): string | null {
+  // Check if it looks like a URL
+  if (s.includes('://') || s.includes('www.') || s.includes('.com')) {
+    const numbers = extractAllNumbers(s);
+    // Return the last meaningful number (likely the ID)
+    if (numbers.length > 0) {
+      return numbers[numbers.length - 1];
+    }
+  }
+  return null;
+}
+
+/**
  * Split a value into text part and numeric part.
  * E.g. "LUCAS ISRAEL 328" → { text: "LUCAS ISRAEL", numbers: "328" }
  */
@@ -48,7 +71,7 @@ function splitTextAndNumbers(s: string): { text: string; numbers: string } {
 
 export interface MatchResult {
   employee: Employee | undefined;
-  method: 'qrCode' | 'registration' | 'digits' | 'partial' | 'nameReg' | 'none';
+  method: 'qrCode' | 'registration' | 'digits' | 'partial' | 'nameReg' | 'url' | 'none';
   normalizedValue: string;
   strategies?: string[];
 }
@@ -84,9 +107,7 @@ export function findEmployeeByQR(raw: string, employees: Employee[]): MatchResul
     emp = employees.find(e => {
       const empReg = normalizeQRValue(e.registration);
       const empName = normalizeQRValue(e.name);
-      // Registration must match (exact or digits)
       const regMatch = empReg === scannedNumbers || digitsOnly(empReg) === scannedNumbers;
-      // Name: either contains or is contained
       const nameMatch = scannedText.includes(empName) || empName.includes(scannedText);
       return regMatch && nameMatch;
     });
@@ -102,20 +123,41 @@ export function findEmployeeByQR(raw: string, employees: Employee[]): MatchResul
     if (emp) return { employee: emp, method: 'registration', normalizedValue: normalized, strategies };
   }
 
-  // 5. Digits-only fallback
+  // 5. Digits-only fallback (threshold reduced to 1 digit)
   const digits = digitsOnly(normalized);
-  if (digits.length >= 3) {
+  if (digits.length >= 1) {
     emp = employees.find(e => digitsOnly(e.registration) === digits);
     strategies.push(`5-digits("${digits}"): ${emp ? '✓' : '✗'}`);
     if (emp) return { employee: emp, method: 'digits', normalizedValue: normalized, strategies };
   }
 
-  // 6. Partial / contains
+  // 6. URL extraction strategy
+  const urlNumber = extractNumberFromURL(raw);
+  if (urlNumber) {
+    emp = employees.find(e => digitsOnly(e.registration) === urlNumber);
+    strategies.push(`6-url(num="${urlNumber}"): ${emp ? '✓' : '✗'}`);
+    if (emp) return { employee: emp, method: 'url', normalizedValue: normalized, strategies };
+  }
+
+  // 7. Any numeric substring match
+  const allNumbers = extractAllNumbers(normalized);
+  if (allNumbers.length > 0) {
+    for (const num of allNumbers) {
+      emp = employees.find(e => digitsOnly(e.registration) === num);
+      if (emp) {
+        strategies.push(`7-anyNum("${num}"): ✓`);
+        return { employee: emp, method: 'digits', normalizedValue: normalized, strategies };
+      }
+    }
+    strategies.push(`7-anyNum(${allNumbers.join(',')}): ✗`);
+  }
+
+  // 8. Partial / contains
   emp = employees.find(e => 
     normalized.includes(normalizeQRValue(e.registration)) || 
     normalizeQRValue(e.registration).includes(normalized)
   );
-  strategies.push(`6-partial: ${emp ? '✓' : '✗'}`);
+  strategies.push(`8-partial: ${emp ? '✓' : '✗'}`);
   if (emp) return { employee: emp, method: 'partial', normalizedValue: normalized, strategies };
 
   return { employee: undefined, method: 'none', normalizedValue: normalized, strategies };
