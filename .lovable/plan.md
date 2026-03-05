@@ -1,27 +1,35 @@
 
 
-## Diagnóstico
+## Analise do Problema
 
-O QR lê **"Lucas Israel Lacerda de Oliveira - 328"** → normalizado vira **"LUCAS ISRAEL LACERDA DE OLIVEIRA 328"**. A estratégia 2 do matching compara com `${employee.name} ${employee.registration}` normalizado, que deveria dar o mesmo resultado.
+O problema persiste porque **nao sabemos o que os QR codes fisicos realmente contem**. Os QR codes tem um logo "Novos Tempos" no centro, o que pode dificultar a decodificacao. Existem 3 cenarios possiveis:
 
-O problema provável é que **o funcionário não existe no sistema** ou o **nome/matrícula está armazenado de forma diferente** (por exemplo, colunas invertidas durante a importação). Sem ver os dados no localStorage, não dá para confirmar.
+1. **QR nao decodifica** -- o logo no centro impede a leitura pela biblioteca html5-qrcode
+2. **QR decodifica algo inesperado** -- pode ser uma URL, um JSON, ou formato diferente de "Nome - Codigo"
+3. **Funcionarios nao estao cadastrados** -- os dados no localStorage nao correspondem
 
-## Plano
+## Plano de Acao
 
-### 1. Adicionar logging detalhado no scanner para diagnóstico
-No debug panel do Scanner, mostrar:
-- O valor normalizado do QR escaneado
-- Os primeiros 5 funcionários cadastrados (nome + matrícula + qrCode) para comparação visual
-- O resultado de cada estratégia de matching tentada
+### 1. Adicionar console.log detalhado no scanner para capturar exatamente o que acontece
+Em `src/components/QRScanner.tsx`, adicionar logs no callback de sucesso E no callback de falha para saber se o QR esta sendo decodificado ou nao.
 
-### 2. Tornar o matching mais tolerante
-Em `src/lib/qrMatching.ts`, adicionar estratégia que extrai o nome e o código do valor escaneado (split pelo último grupo de dígitos) e tenta matching separado por nome E por matrícula, em vez de exigir combinação exata.
+### 2. Re-adicionar entrada manual de matricula como fallback
+Em `src/pages/Scanner.tsx`, voltar com o campo de entrada manual (que foi removido anteriormente). Isso permite que o usuario digite a matricula quando o scanner falhar, garantindo que o sistema funcione mesmo com problemas de leitura.
 
-### 3. Adicionar fallback: busca por nome parcial + matrícula
-Se o QR contém "Nome - Código", extrair a matrícula (últimos dígitos) e buscar funcionário cuja matrícula bata E cujo nome esteja contido no valor escaneado (ou vice-versa). Isso elimina problemas de espaços extras, acentos ou variações de formatação.
+### 3. Tornar o matching ainda mais tolerante
+Em `src/lib/qrMatching.ts`:
+- Adicionar estrategia que extrai numeros de URLs (caso o QR contenha algo como `https://site.com/aluno/232`)
+- Reduzir threshold de digitos de 3 para 1 caractere
+- Adicionar matching por qualquer substring numerica encontrada no valor escaneado
 
-### Alterações em arquivos
+### 4. Melhorar configuracao do scanner para QR codes com logo
+Em `src/components/QRScanner.tsx`:
+- Aumentar area de leitura (qrbox)
+- Habilitar formatos adicionais de codigo
+- Tentar configuracoes mais permissivas para lidar com QR codes com logo embutido
 
-- **`src/lib/qrMatching.ts`**: Adicionar estratégia "name+registration split" que separa o valor escaneado em parte textual e parte numérica, e busca funcionário onde a matrícula bata com a parte numérica E o nome normalizado esteja contido na parte textual.
-- **`src/pages/Scanner.tsx`**: Expandir o debug panel para mostrar os funcionários cadastrados e os valores normalizados sendo comparados.
+### Arquivos alterados
+- `src/components/QRScanner.tsx` -- logs + configuracao melhorada
+- `src/pages/Scanner.tsx` -- re-adicionar entrada manual
+- `src/lib/qrMatching.ts` -- matching mais tolerante (URL, threshold menor)
 
