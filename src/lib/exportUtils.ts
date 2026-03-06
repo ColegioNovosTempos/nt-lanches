@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import ExcelJS from 'exceljs';
-import { Withdrawal, MealType } from '@/types';
+import { Withdrawal, MealType, Period, Employee } from '@/types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -11,73 +11,196 @@ const mealTypeLabels: Record<MealType, string> = {
   completo: 'Completo',
 };
 
+const periodLabels: Record<Period, string> = {
+  morning: 'Manhã',
+  afternoon: 'Tarde',
+};
+
 export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatório de Retiradas') {
   const doc = new jsPDF();
-  
-  doc.setFontSize(18);
+
+  // Header
+  doc.setFontSize(20);
   doc.setTextColor(34, 139, 34);
-  doc.text(title, 14, 20);
-  
-  doc.setFontSize(10);
-  doc.setTextColor(100);
-  doc.text(`Gerado em: ${format(new Date(), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}`, 14, 28);
-  
+  doc.text('NT Lanchonete', 14, 18);
+  doc.setFontSize(12);
+  doc.setTextColor(80);
+  doc.text(title, 14, 26);
+  doc.setFontSize(9);
+  doc.setTextColor(120);
+  doc.text(`Gerado em: ${format(new Date(), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}`, 14, 33);
+
   const tableData = withdrawals.map((w) => [
     w.employeeName,
     w.employeeRegistration,
+    w.employeeDepartment || '-',
     mealTypeLabels[w.mealType],
+    periodLabels[w.period] || w.period,
     format(new Date(w.date), 'dd/MM/yyyy'),
     format(new Date(w.date), 'HH:mm'),
   ]);
 
   autoTable(doc, {
-    head: [['Nome', 'Matrícula', 'Tipo', 'Data', 'Hora']],
+    head: [['Nome', 'Matrícula', 'Departamento', 'Tipo', 'Período', 'Data', 'Hora']],
     body: tableData,
-    startY: 35,
-    styles: { fontSize: 9, cellPadding: 3 },
+    startY: 38,
+    styles: { fontSize: 8, cellPadding: 2.5 },
     headStyles: { fillColor: [34, 139, 34], textColor: 255, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [240, 248, 240] },
   });
 
-  const finalY = (doc as any).lastAutoTable.finalY || 35;
+  const finalY = (doc as any).lastAutoTable.finalY || 38;
+
+  // Stats
   const stats = {
     total: withdrawals.length,
     bebida: withdrawals.filter(w => w.mealType === 'bebida').length,
     comestivel: withdrawals.filter(w => w.mealType === 'comestivel').length,
     completo: withdrawals.filter(w => w.mealType === 'completo').length,
+    morning: withdrawals.filter(w => w.period === 'morning').length,
+    afternoon: withdrawals.filter(w => w.period === 'afternoon').length,
   };
 
+  // Department stats
+  const deptCounts: Record<string, number> = {};
+  withdrawals.forEach(w => {
+    const dept = w.employeeDepartment || 'Sem departamento';
+    deptCounts[dept] = (deptCounts[dept] || 0) + 1;
+  });
+
+  let y = finalY + 12;
   doc.setFontSize(11);
-  doc.setTextColor(0);
-  doc.text('Resumo:', 14, finalY + 15);
+  doc.setTextColor(34, 139, 34);
+  doc.text('Resumo Geral', 14, y);
+  y += 7;
   doc.setFontSize(9);
-  doc.text(`Total de retiradas: ${stats.total}`, 14, finalY + 22);
-  doc.text(`Bebidas: ${stats.bebida}`, 14, finalY + 28);
-  doc.text(`Comestíveis: ${stats.comestivel}`, 14, finalY + 34);
-  doc.text(`Completos: ${stats.completo}`, 14, finalY + 40);
+  doc.setTextColor(60);
+  doc.text(`Total de retiradas: ${stats.total}`, 14, y); y += 5;
+  doc.text(`Bebidas: ${stats.bebida}  |  Comestíveis: ${stats.comestivel}  |  Completos: ${stats.completo}`, 14, y); y += 5;
+  doc.text(`Manhã: ${stats.morning}  |  Tarde: ${stats.afternoon}`, 14, y); y += 8;
+
+  doc.setFontSize(10);
+  doc.setTextColor(34, 139, 34);
+  doc.text('Por Departamento', 14, y); y += 6;
+  doc.setFontSize(9);
+  doc.setTextColor(60);
+  Object.entries(deptCounts).sort((a, b) => b[1] - a[1]).forEach(([dept, count]) => {
+    doc.text(`${dept}: ${count} retirada(s)`, 14, y); y += 5;
+  });
 
   doc.save(`retiradas_${format(new Date(), 'yyyy-MM-dd_HH-mm')}.pdf`);
 }
 
 export async function exportToExcel(withdrawals: Withdrawal[], fileName: string = 'retiradas') {
   const workbook = new ExcelJS.Workbook();
-  const worksheet = workbook.addWorksheet('Retiradas');
 
-  worksheet.columns = [
+  // ===== Aba Retiradas =====
+  const ws = workbook.addWorksheet('Retiradas');
+  ws.columns = [
     { header: 'Nome', key: 'nome', width: 30 },
     { header: 'Matrícula', key: 'matricula', width: 15 },
+    { header: 'Departamento', key: 'departamento', width: 20 },
     { header: 'Tipo de Refeição', key: 'tipo', width: 15 },
+    { header: 'Período', key: 'periodo', width: 12 },
     { header: 'Data', key: 'data', width: 12 },
     { header: 'Hora', key: 'hora', width: 10 },
   ];
 
+  // Style header
+  ws.getRow(1).eachCell(cell => {
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF228B22' } };
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.border = {
+      top: { style: 'thin' }, bottom: { style: 'thin' },
+      left: { style: 'thin' }, right: { style: 'thin' },
+    };
+  });
+
   withdrawals.forEach((w) => {
-    worksheet.addRow({
+    ws.addRow({
       nome: w.employeeName,
       matricula: w.employeeRegistration,
+      departamento: w.employeeDepartment || '-',
       tipo: mealTypeLabels[w.mealType],
+      periodo: periodLabels[w.period] || w.period,
       data: format(new Date(w.date), 'dd/MM/yyyy'),
       hora: format(new Date(w.date), 'HH:mm'),
+    });
+  });
+
+  // ===== Aba Resumo =====
+  const wsResumo = workbook.addWorksheet('Resumo');
+  const addSection = (title: string, data: [string, number][], startRow: number) => {
+    const titleRow = wsResumo.getRow(startRow);
+    titleRow.getCell(1).value = title;
+    titleRow.getCell(1).font = { bold: true, size: 12, color: { argb: 'FF228B22' } };
+    data.forEach(([label, value], i) => {
+      const row = wsResumo.getRow(startRow + 1 + i);
+      row.getCell(1).value = label;
+      row.getCell(2).value = value;
+      row.getCell(2).font = { bold: true };
+    });
+    return startRow + data.length + 2;
+  };
+
+  wsResumo.getColumn(1).width = 25;
+  wsResumo.getColumn(2).width = 12;
+
+  let row = 1;
+  row = addSection('Por Tipo de Refeição', [
+    ['Bebida', withdrawals.filter(w => w.mealType === 'bebida').length],
+    ['Comestível', withdrawals.filter(w => w.mealType === 'comestivel').length],
+    ['Completo', withdrawals.filter(w => w.mealType === 'completo').length],
+    ['Total', withdrawals.length],
+  ], row);
+
+  row = addSection('Por Período', [
+    ['Manhã', withdrawals.filter(w => w.period === 'morning').length],
+    ['Tarde', withdrawals.filter(w => w.period === 'afternoon').length],
+  ], row);
+
+  const deptCounts: Record<string, number> = {};
+  withdrawals.forEach(w => {
+    const dept = w.employeeDepartment || 'Sem departamento';
+    deptCounts[dept] = (deptCounts[dept] || 0) + 1;
+  });
+  row = addSection('Por Departamento',
+    Object.entries(deptCounts).sort((a, b) => b[1] - a[1]).map(([d, c]) => [d, c]),
+    row
+  );
+
+  // ===== Aba Por Funcionário =====
+  const wsFunc = workbook.addWorksheet('Por Funcionário');
+  wsFunc.columns = [
+    { header: 'Nome', key: 'nome', width: 30 },
+    { header: 'Matrícula', key: 'matricula', width: 15 },
+    { header: 'Departamento', key: 'departamento', width: 20 },
+    { header: 'Bebidas', key: 'bebida', width: 10 },
+    { header: 'Comestíveis', key: 'comestivel', width: 12 },
+    { header: 'Completos', key: 'completo', width: 10 },
+    { header: 'Total', key: 'total', width: 10 },
+  ];
+  wsFunc.getRow(1).eachCell(cell => {
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF228B22' } };
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.border = {
+      top: { style: 'thin' }, bottom: { style: 'thin' },
+      left: { style: 'thin' }, right: { style: 'thin' },
+    };
+  });
+
+  const empMap: Record<string, { name: string; reg: string; dept: string; bebida: number; comestivel: number; completo: number }> = {};
+  withdrawals.forEach(w => {
+    if (!empMap[w.employeeId]) {
+      empMap[w.employeeId] = { name: w.employeeName, reg: w.employeeRegistration, dept: w.employeeDepartment || '-', bebida: 0, comestivel: 0, completo: 0 };
+    }
+    empMap[w.employeeId][w.mealType]++;
+  });
+  Object.values(empMap).sort((a, b) => a.name.localeCompare(b.name)).forEach(e => {
+    wsFunc.addRow({
+      nome: e.name, matricula: e.reg, departamento: e.dept,
+      bebida: e.bebida, comestivel: e.comestivel, completo: e.completo,
+      total: e.bebida + e.comestivel + e.completo,
     });
   });
 
@@ -87,6 +210,76 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
   const a = document.createElement('a');
   a.href = url;
   a.download = `${fileName}_${format(new Date(), 'yyyy-MM-dd_HH-mm')}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ===== Employee Exports =====
+
+export function exportEmployeesToPDF(employees: Employee[]) {
+  const doc = new jsPDF();
+  doc.setFontSize(20);
+  doc.setTextColor(34, 139, 34);
+  doc.text('NT Lanchonete', 14, 18);
+  doc.setFontSize(12);
+  doc.setTextColor(80);
+  doc.text('Lista de Funcionários', 14, 26);
+  doc.setFontSize(9);
+  doc.setTextColor(120);
+  doc.text(`Gerado em: ${format(new Date(), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}  •  ${employees.length} funcionário(s)`, 14, 33);
+
+  autoTable(doc, {
+    head: [['Nome', 'Matrícula', 'Departamento', 'Status', 'Períodos']],
+    body: employees.map(e => [
+      e.name,
+      e.registration,
+      e.department,
+      e.canWithdraw ? 'Ativo' : 'Bloqueado',
+      e.allowedPeriods.map(p => periodLabels[p]).join(', '),
+    ]),
+    startY: 38,
+    styles: { fontSize: 8, cellPadding: 2.5 },
+    headStyles: { fillColor: [34, 139, 34], textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [240, 248, 240] },
+  });
+
+  doc.save(`funcionarios_${format(new Date(), 'yyyy-MM-dd_HH-mm')}.pdf`);
+}
+
+export async function exportEmployeesToExcel(employees: Employee[]) {
+  const workbook = new ExcelJS.Workbook();
+  const ws = workbook.addWorksheet('Funcionários');
+  ws.columns = [
+    { header: 'Nome', key: 'nome', width: 30 },
+    { header: 'Matrícula', key: 'matricula', width: 15 },
+    { header: 'Departamento', key: 'departamento', width: 20 },
+    { header: 'Status', key: 'status', width: 12 },
+    { header: 'Períodos', key: 'periodos', width: 20 },
+  ];
+  ws.getRow(1).eachCell(cell => {
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF228B22' } };
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.border = {
+      top: { style: 'thin' }, bottom: { style: 'thin' },
+      left: { style: 'thin' }, right: { style: 'thin' },
+    };
+  });
+  employees.forEach(e => {
+    ws.addRow({
+      nome: e.name,
+      matricula: e.registration,
+      departamento: e.department,
+      status: e.canWithdraw ? 'Ativo' : 'Bloqueado',
+      periodos: e.allowedPeriods.map(p => periodLabels[p]).join(', '),
+    });
+  });
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `funcionarios_${format(new Date(), 'yyyy-MM-dd_HH-mm')}.xlsx`;
   a.click();
   URL.revokeObjectURL(url);
 }
