@@ -8,6 +8,7 @@ function mapDbToWithdrawal(row: any): Withdrawal {
     employeeId: row.employee_id,
     employeeName: row.employee_name,
     employeeRegistration: row.employee_registration,
+    employeeDepartment: row.employees?.department || undefined,
     mealType: row.meal_type as MealType,
     period: row.period as Period,
     date: new Date(row.date),
@@ -21,7 +22,7 @@ export function useWithdrawals() {
   const fetchWithdrawals = useCallback(async () => {
     const { data, error } = await supabase
       .from('withdrawals')
-      .select('*')
+      .select('*, employees(department)')
       .order('date', { ascending: false });
     
     if (error) {

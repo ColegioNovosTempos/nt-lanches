@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Coffee, Cookie, UtensilsCrossed, Trash2 } from 'lucide-react';
-import { Withdrawal, MealType } from '@/types';
+import { Coffee, Cookie, UtensilsCrossed, Trash2, Sun, Moon } from 'lucide-react';
+import { Withdrawal, MealType, Period } from '@/types';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -39,6 +39,19 @@ const mealTypeConfig: Record<MealType, { label: string; icon: typeof Coffee; cla
   },
 };
 
+const periodConfig: Record<Period, { label: string; icon: typeof Sun; className: string }> = {
+  morning: {
+    label: 'Manhã',
+    icon: Sun,
+    className: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+  },
+  afternoon: {
+    label: 'Tarde',
+    icon: Moon,
+    className: 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20',
+  },
+};
+
 export function WithdrawalTable({ withdrawals, onDelete, showDelete = false }: WithdrawalTableProps) {
   if (withdrawals.length === 0) {
     return (
@@ -59,7 +72,9 @@ export function WithdrawalTable({ withdrawals, onDelete, showDelete = false }: W
           <TableRow className="bg-muted/50">
             <TableHead className="font-semibold">Funcionário</TableHead>
             <TableHead className="font-semibold">Matrícula</TableHead>
+            <TableHead className="font-semibold hidden md:table-cell">Departamento</TableHead>
             <TableHead className="font-semibold">Tipo</TableHead>
+            <TableHead className="font-semibold">Período</TableHead>
             <TableHead className="font-semibold">Data</TableHead>
             <TableHead className="font-semibold">Hora</TableHead>
             {showDelete && <TableHead className="w-16"></TableHead>}
@@ -69,6 +84,8 @@ export function WithdrawalTable({ withdrawals, onDelete, showDelete = false }: W
           {withdrawals.map((withdrawal, index) => {
             const config = mealTypeConfig[withdrawal.mealType];
             const Icon = config.icon;
+            const pConfig = periodConfig[withdrawal.period];
+            const PIcon = pConfig?.icon || Sun;
             
             return (
               <motion.tr
@@ -80,11 +97,22 @@ export function WithdrawalTable({ withdrawals, onDelete, showDelete = false }: W
               >
                 <TableCell className="font-medium">{withdrawal.employeeName}</TableCell>
                 <TableCell className="text-muted-foreground">{withdrawal.employeeRegistration}</TableCell>
+                <TableCell className="text-muted-foreground hidden md:table-cell">{withdrawal.employeeDepartment || '-'}</TableCell>
                 <TableCell>
                   <Badge variant="outline" className={cn('gap-1', config.className)}>
                     <Icon className="h-3 w-3" />
                     {config.label}
                   </Badge>
+                </TableCell>
+                <TableCell>
+                  {pConfig ? (
+                    <Badge variant="outline" className={cn('gap-1', pConfig.className)}>
+                      <PIcon className="h-3 w-3" />
+                      {pConfig.label}
+                    </Badge>
+                  ) : (
+                    <span className="text-muted-foreground">{withdrawal.period}</span>
+                  )}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {format(new Date(withdrawal.date), "dd 'de' MMM", { locale: ptBR })}

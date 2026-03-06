@@ -1,48 +1,35 @@
 
 
-## Situacao Atual
+## Analise do Problema
 
-O sistema ja salva as retiradas no Supabase e tem exportacao basica (PDF/Excel) na pagina de Historico. Porem, os relatorios sao simples -- apenas uma lista de retiradas. Para ter **melhor controle**, o sistema precisa de relatorios mais organizados e completos.
+O problema persiste porque **nao sabemos o que os QR codes fisicos realmente contem**. Os QR codes tem um logo "Novos Tempos" no centro, o que pode dificultar a decodificacao. Existem 3 cenarios possiveis:
 
-## Plano de Melhorias
+1. **QR nao decodifica** -- o logo no centro impede a leitura pela biblioteca html5-qrcode
+2. **QR decodifica algo inesperado** -- pode ser uma URL, um JSON, ou formato diferente de "Nome - Codigo"
+3. **Funcionarios nao estao cadastrados** -- os dados no localStorage nao correspondem
 
-### 1. Melhorar os relatorios PDF e Excel existentes
+## Plano de Acao
 
-**PDF** (`src/lib/exportUtils.ts`):
-- Adicionar coluna "Periodo" (Manha/Tarde) e "Departamento" na tabela
-- Incluir resumo por periodo (quantas retiradas manha vs tarde)
-- Incluir resumo por departamento
-- Adicionar cabecalho com logo/nome da empresa "NT Lanchonete"
+### 1. Adicionar console.log detalhado no scanner para capturar exatamente o que acontece
+Em `src/components/QRScanner.tsx`, adicionar logs no callback de sucesso E no callback de falha para saber se o QR esta sendo decodificado ou nao.
 
-**Excel** (`src/lib/exportUtils.ts`):
-- Adicionar colunas "Periodo" e "Departamento"
-- Estilizar cabecalho (fundo verde, negrito, bordas)
-- Adicionar aba "Resumo" com totais por tipo, periodo e departamento
-- Adicionar aba "Por Funcionario" com contagem individual de retiradas
+### 2. Re-adicionar entrada manual de matricula como fallback
+Em `src/pages/Scanner.tsx`, voltar com o campo de entrada manual (que foi removido anteriormente). Isso permite que o usuario digite a matricula quando o scanner falhar, garantindo que o sistema funcione mesmo com problemas de leitura.
 
-### 2. Adicionar exportacao de lista de funcionarios
+### 3. Tornar o matching ainda mais tolerante
+Em `src/lib/qrMatching.ts`:
+- Adicionar estrategia que extrai numeros de URLs (caso o QR contenha algo como `https://site.com/aluno/232`)
+- Reduzir threshold de digitos de 3 para 1 caractere
+- Adicionar matching por qualquer substring numerica encontrada no valor escaneado
 
-Nova funcao `exportEmployeesToExcel` e `exportEmployeesToPDF` em `exportUtils.ts`:
-- Lista com Nome, Matricula, Departamento, Status (Ativo/Bloqueado), Periodos permitidos
-- Botao de exportar na pagina `/admin/employees`
+### 4. Melhorar configuracao do scanner para QR codes com logo
+Em `src/components/QRScanner.tsx`:
+- Aumentar area de leitura (qrbox)
+- Habilitar formatos adicionais de codigo
+- Tentar configuracoes mais permissivas para lidar com QR codes com logo embutido
 
-### 3. Melhorar a pagina de Historico
-
-**`src/pages/History.tsx`**:
-- Adicionar filtro por departamento
-- Adicionar filtro por periodo (Manha/Tarde)
-- Mostrar cards de resumo no topo (total do periodo filtrado, por tipo, por periodo)
-- Adicionar coluna "Periodo" e "Departamento" na tabela de retiradas
-
-### 4. Atualizar a WithdrawalTable
-
-**`src/components/WithdrawalTable.tsx`**:
-- Adicionar colunas "Periodo" (Manha/Tarde com badge) e "Departamento"
-- Manter responsivo (esconder departamento em mobile)
-
-### Arquivos a modificar
-- `src/lib/exportUtils.ts` -- melhorar PDF/Excel, adicionar export de funcionarios
-- `src/pages/History.tsx` -- novos filtros, cards de resumo
-- `src/components/WithdrawalTable.tsx` -- novas colunas
-- `src/pages/AdminEmployees.tsx` -- botoes de exportar funcionarios
+### Arquivos alterados
+- `src/components/QRScanner.tsx` -- logs + configuracao melhorada
+- `src/pages/Scanner.tsx` -- re-adicionar entrada manual
+- `src/lib/qrMatching.ts` -- matching mais tolerante (URL, threshold menor)
 

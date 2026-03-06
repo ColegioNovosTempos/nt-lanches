@@ -2,12 +2,13 @@ import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { format, startOfDay, endOfDay, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { FileSpreadsheet, FileText, Calendar, Filter, Download, Trash2 } from 'lucide-react';
+import { FileSpreadsheet, FileText, Calendar, Filter, Download, Trash2, Coffee, Cookie, UtensilsCrossed, Sun, Moon } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { WithdrawalTable } from '@/components/WithdrawalTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
@@ -15,15 +16,23 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useWithdrawals } from '@/hooks/useWithdrawals';
 import { useToast } from '@/hooks/use-toast';
 import { exportToPDF, exportToExcel } from '@/lib/exportUtils';
-import { MealType } from '@/types';
+import { MealType, Period } from '@/types';
 import { cn } from '@/lib/utils';
 
 export default function History() {
   const { withdrawals, deleteWithdrawal, deleteAllWithdrawals } = useWithdrawals();
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
   const [mealTypeFilter, setMealTypeFilter] = useState<MealType | 'all'>('all');
+  const [periodFilter, setPeriodFilter] = useState<Period | 'all'>('all');
+  const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
+
+  // Get unique departments
+  const departments = useMemo(() => {
+    const depts = new Set(withdrawals.map(w => w.employeeDepartment || 'Sem departamento'));
+    return Array.from(depts).sort();
+  }, [withdrawals]);
 
   const filteredWithdrawals = useMemo(() => {
     return withdrawals
@@ -33,6 +42,11 @@ export default function History() {
           if (!isWithinInterval(withdrawalDate, { start: startOfDay(dateRange.from), end: endOfDay(dateRange.to) })) return false;
         }
         if (mealTypeFilter !== 'all' && w.mealType !== mealTypeFilter) return false;
+        if (periodFilter !== 'all' && w.period !== periodFilter) return false;
+        if (departmentFilter !== 'all') {
+          const dept = w.employeeDepartment || 'Sem departamento';
+          if (dept !== departmentFilter) return false;
+        }
         if (searchTerm) {
           const search = searchTerm.toLowerCase();
           return w.employeeName.toLowerCase().includes(search) || w.employeeRegistration.toLowerCase().includes(search);
@@ -40,7 +54,17 @@ export default function History() {
         return true;
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [withdrawals, dateRange, mealTypeFilter, searchTerm]);
+  }, [withdrawals, dateRange, mealTypeFilter, periodFilter, departmentFilter, searchTerm]);
+
+  // Summary stats
+  const stats = useMemo(() => ({
+    total: filteredWithdrawals.length,
+    bebida: filteredWithdrawals.filter(w => w.mealType === 'bebida').length,
+    comestivel: filteredWithdrawals.filter(w => w.mealType === 'comestivel').length,
+    completo: filteredWithdrawals.filter(w => w.mealType === 'completo').length,
+    morning: filteredWithdrawals.filter(w => w.period === 'morning').length,
+    afternoon: filteredWithdrawals.filter(w => w.period === 'afternoon').length,
+  }), [filteredWithdrawals]);
 
   const handleExportPDF = () => {
     if (filteredWithdrawals.length === 0) { toast({ title: 'Nenhum dado para exportar', variant: 'destructive' }); return; }
@@ -67,6 +91,8 @@ export default function History() {
   const clearFilters = () => {
     setDateRange({ from: undefined, to: undefined });
     setMealTypeFilter('all');
+    setPeriodFilter('all');
+    setDepartmentFilter('all');
     setSearchTerm('');
   };
 
@@ -91,10 +117,56 @@ export default function History() {
           </div>
         </div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-card border border-border">
+        {/* Summary Cards */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <Card>
+            <CardContent className="p-4 text-center">
+              <p className="text-2xl font-bold text-foreground">{stats.total}</p>
+              <p className="text-xs text-muted-foreground">Total</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 text-center">
+              <div className="flex items-center justify-center gap-1 mb-1"><Coffee className="h-4 w-4 text-info" /></div>
+              <p className="text-2xl font-bold text-foreground">{stats.bebida}</p>
+              <p className="text-xs text-muted-foreground">Bebidas</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 text-center">
+              <div className="flex items-center justify-center gap-1 mb-1"><Cookie className="h-4 w-4 text-warning" /></div>
+              <p className="text-2xl font-bold text-foreground">{stats.comestivel}</p>
+              <p className="text-xs text-muted-foreground">Comestíveis</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 text-center">
+              <div className="flex items-center justify-center gap-1 mb-1"><UtensilsCrossed className="h-4 w-4 text-success" /></div>
+              <p className="text-2xl font-bold text-foreground">{stats.completo}</p>
+              <p className="text-xs text-muted-foreground">Completos</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 text-center">
+              <div className="flex items-center justify-center gap-1 mb-1"><Sun className="h-4 w-4 text-amber-500" /></div>
+              <p className="text-2xl font-bold text-foreground">{stats.morning}</p>
+              <p className="text-xs text-muted-foreground">Manhã</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 text-center">
+              <div className="flex items-center justify-center gap-1 mb-1"><Moon className="h-4 w-4 text-indigo-500" /></div>
+              <p className="text-2xl font-bold text-foreground">{stats.afternoon}</p>
+              <p className="text-xs text-muted-foreground">Tarde</p>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Filters */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 p-4 rounded-xl bg-card border border-border">
           <div className="space-y-2"><Label>Buscar</Label><Input placeholder="Nome ou matrícula..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} /></div>
           <div className="space-y-2">
-            <Label>Período</Label>
+            <Label>Período (data)</Label>
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" className={cn('w-full justify-start text-left font-normal', !dateRange.from && 'text-muted-foreground')}>
@@ -114,15 +186,34 @@ export default function History() {
               <SelectContent><SelectItem value="all">Todos</SelectItem><SelectItem value="bebida">Bebida</SelectItem><SelectItem value="comestivel">Comestível</SelectItem><SelectItem value="completo">Completo</SelectItem></SelectContent>
             </Select>
           </div>
-          <div className="flex items-end"><Button variant="ghost" onClick={clearFilters} className="w-full gap-2"><Filter className="h-4 w-4" />Limpar Filtros</Button></div>
+          <div className="space-y-2">
+            <Label>Turno</Label>
+            <Select value={periodFilter} onValueChange={(v) => setPeriodFilter(v as Period | 'all')}>
+              <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectContent><SelectItem value="all">Todos</SelectItem><SelectItem value="morning">Manhã</SelectItem><SelectItem value="afternoon">Tarde</SelectItem></SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Departamento</Label>
+            <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+              <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                {departments.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="flex items-center justify-between p-4 rounded-xl bg-secondary/50 border border-border">
-          <p className="text-sm text-muted-foreground">Mostrando <span className="font-semibold text-foreground">{filteredWithdrawals.length}</span> de <span className="font-semibold text-foreground">{withdrawals.length}</span> retiradas</p>
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="flex items-center justify-between p-4 rounded-xl bg-secondary/50 border border-border">
+          <div className="flex items-center gap-3">
+            <p className="text-sm text-muted-foreground">Mostrando <span className="font-semibold text-foreground">{filteredWithdrawals.length}</span> de <span className="font-semibold text-foreground">{withdrawals.length}</span> retiradas</p>
+            <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1 text-xs"><Filter className="h-3 w-3" />Limpar</Button>
+          </div>
           {filteredWithdrawals.length > 0 && <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2"><Download className="h-4 w-4" />Exportar filtrados</Button>}
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
           <WithdrawalTable withdrawals={filteredWithdrawals} onDelete={handleDeleteWithdrawal} showDelete />
         </motion.div>
       </div>

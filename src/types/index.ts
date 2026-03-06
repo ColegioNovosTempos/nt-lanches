@@ -22,6 +22,7 @@ export interface Withdrawal {
   employeeId: string;
   employeeName: string;
   employeeRegistration: string;
+  employeeDepartment?: string;
   mealType: MealType;
   period: Period;
   date: Date;
