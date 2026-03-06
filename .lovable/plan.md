@@ -1,33 +1,35 @@
 
 
-## Diagnóstico
+## Analise do Problema
 
-O problema real é simples: **a tabela `employees` no Supabase está vazia** (0 registros). Quando migramos de localStorage para Supabase, os dados não foram transferidos. Por isso, qualquer QR code escaneado resulta em "Funcionário não encontrado" -- não há ninguém para encontrar.
+O problema persiste porque **nao sabemos o que os QR codes fisicos realmente contem**. Os QR codes tem um logo "Novos Tempos" no centro, o que pode dificultar a decodificacao. Existem 3 cenarios possiveis:
 
-A lógica de matching (`qrMatching.ts`) e o scanner (`QRScanner.tsx`) estão funcionando corretamente. O QR é lido e decodificado, mas a busca contra uma lista vazia sempre falha.
+1. **QR nao decodifica** -- o logo no centro impede a leitura pela biblioteca html5-qrcode
+2. **QR decodifica algo inesperado** -- pode ser uma URL, um JSON, ou formato diferente de "Nome - Codigo"
+3. **Funcionarios nao estao cadastrados** -- os dados no localStorage nao correspondem
 
-## Plano
+## Plano de Acao
 
-### 1. Verificar e corrigir problemas no scanner
-- Adicionar um **debounce/cooldown** no scanner para evitar leituras duplicadas (atualmente dispara `onScan` repetidamente enquanto o QR está visível)
-- Parar o scanner após uma leitura bem-sucedida para evitar processamento duplo
+### 1. Adicionar console.log detalhado no scanner para capturar exatamente o que acontece
+Em `src/components/QRScanner.tsx`, adicionar logs no callback de sucesso E no callback de falha para saber se o QR esta sendo decodificado ou nao.
 
-### 2. Adicionar indicador claro de "banco vazio"
-- Quando `employees.length === 0`, mostrar um aviso proeminente na tela do scanner dizendo "Nenhum funcionário cadastrado" com link direto para cadastrar
-- Impedir tentativas de matching quando não há dados
+### 2. Re-adicionar entrada manual de matricula como fallback
+Em `src/pages/Scanner.tsx`, voltar com o campo de entrada manual (que foi removido anteriormente). Isso permite que o usuario digite a matricula quando o scanner falhar, garantindo que o sistema funcione mesmo com problemas de leitura.
 
-### 3. Simplificar o fluxo de cadastro de funcionários
-- O cadastro já funciona via `/admin/employees`, mas os dados precisam ser inseridos. Vou garantir que o fluxo esteja limpo e funcional
+### 3. Tornar o matching ainda mais tolerante
+Em `src/lib/qrMatching.ts`:
+- Adicionar estrategia que extrai numeros de URLs (caso o QR contenha algo como `https://site.com/aluno/232`)
+- Reduzir threshold de digitos de 3 para 1 caractere
+- Adicionar matching por qualquer substring numerica encontrada no valor escaneado
 
-### 4. Adicionar log no scanner mostrando o que foi lido
-- Manter o debug card visível para confirmar que o QR está sendo decodificado corretamente
-- Mostrar claramente quantos funcionários estão no banco
+### 4. Melhorar configuracao do scanner para QR codes com logo
+Em `src/components/QRScanner.tsx`:
+- Aumentar area de leitura (qrbox)
+- Habilitar formatos adicionais de codigo
+- Tentar configuracoes mais permissivas para lidar com QR codes com logo embutido
 
-## O que NÃO precisa mudar
-- A lógica de matching em `qrMatching.ts` já é robusta (8 estratégias, normalização de acentos, case-insensitive)
-- O componente `QRScanner.tsx` já funciona (usa html5-qrcode com câmera traseira)
-- A integração com Supabase está configurada corretamente
-
-## Próximo passo do usuário
-Após a implementação, será necessário **cadastrar os funcionários** no painel admin (`/admin/employees`) para que o scanner possa encontrá-los.
+### Arquivos alterados
+- `src/components/QRScanner.tsx` -- logs + configuracao melhorada
+- `src/pages/Scanner.tsx` -- re-adicionar entrada manual
+- `src/lib/qrMatching.ts` -- matching mais tolerante (URL, threshold menor)
 
