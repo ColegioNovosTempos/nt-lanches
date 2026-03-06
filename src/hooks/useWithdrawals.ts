@@ -22,7 +22,7 @@ export function useWithdrawals() {
   const fetchWithdrawals = useCallback(async () => {
     const { data, error } = await supabase
       .from('withdrawals')
-      .select('*')
+      .select('*, employees(department)')
       .order('date', { ascending: false });
     
     if (error) {
