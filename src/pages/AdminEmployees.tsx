@@ -48,6 +48,7 @@ import { useWithdrawals } from '@/hooks/useWithdrawals';
 import { useToast } from '@/hooks/use-toast';
 import { Employee, Period } from '@/types';
 import { ImportEmployeesDialog } from '@/components/ImportEmployeesDialog';
+import { exportEmployeesToPDF, exportEmployeesToExcel } from '@/lib/exportUtils';
 
 export default function AdminEmployees() {
   const { employees, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees } = useEmployees();
