@@ -204,20 +204,39 @@ export default function Scanner() {
               exit={{ opacity: 0 }}
               className="space-y-4"
             >
-              {employees.length === 0 && (
+              {loading && (
+                <div className="rounded-xl border border-border bg-card p-6 flex flex-col items-center gap-3">
+                  <div className="h-8 w-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                  <p className="text-sm font-medium text-foreground">Carregando funcionários...</p>
+                  <p className="text-xs text-muted-foreground">Aguarde antes de escanear</p>
+                </div>
+              )}
+
+              {!loading && employees.length === 0 && (
                 <div className="rounded-xl border border-destructive/50 bg-destructive/10 p-4 flex items-start gap-3">
                   <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
                   <div className="space-y-1">
                     <p className="text-sm font-semibold text-destructive">Nenhum funcionário cadastrado!</p>
                     <p className="text-xs text-muted-foreground">O scanner não encontrará ninguém. Cadastre funcionários primeiro.</p>
-                    <Link to="/admin/employees">
-                      <Button variant="outline" size="sm" className="mt-2 text-xs">Cadastrar Funcionários</Button>
-                    </Link>
+                    <div className="flex gap-2 mt-2">
+                      <Link to="/admin/employees">
+                        <Button variant="outline" size="sm" className="text-xs">Cadastrar Funcionários</Button>
+                      </Link>
+                      <Button variant="ghost" size="sm" className="text-xs" onClick={() => refetch()}>Tentar novamente</Button>
+                    </div>
                   </div>
                 </div>
               )}
 
-              <QRScanner onScan={handleScan} onRawScan={handleRawScan} isActive={step === 'scanning'} />
+              {!loading && employees.length > 0 && (
+                <div className="flex items-center justify-center gap-2 py-1">
+                  <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                    ✓ {employees.length} funcionário(s) carregados
+                  </span>
+                </div>
+              )}
+
+              <QRScanner onScan={handleScan} onRawScan={handleRawScan} isActive={step === 'scanning' && !loading && employees.length > 0} />
 
               {/* Debug Card */}
               <div className="rounded-xl border border-border bg-card p-4 space-y-3">
