@@ -56,7 +56,7 @@ export default function Scanner() {
   const [blockReason, setBlockReason] = useState('');
   const [debugLog, setDebugLog] = useState<Array<{ value: string; found: boolean; time: string; method?: string; normalized?: string; strategies?: string[] }>>([]);
   
-  const { employees } = useEmployees();
+  const { employees, loading, refetch } = useEmployees();
   const { withdrawals, addWithdrawal } = useWithdrawals();
   const { settings } = useAdmin();
   const { toast } = useToast();
