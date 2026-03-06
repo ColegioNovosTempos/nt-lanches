@@ -208,6 +208,22 @@ export default function AdminEmployees() {
             )}
             <Button 
               variant="outline"
+              onClick={() => { exportEmployeesToPDF(employees); toast({ title: 'PDF gerado!' }); }}
+              className="gap-2"
+            >
+              <FileText className="h-4 w-4" />
+              PDF
+            </Button>
+            <Button 
+              variant="outline"
+              onClick={() => { exportEmployeesToExcel(employees); toast({ title: 'Excel gerado!' }); }}
+              className="gap-2"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              Excel
+            </Button>
+            <Button 
+              variant="outline"
               onClick={() => setImportDialogOpen(true)}
               className="gap-2"
             >
