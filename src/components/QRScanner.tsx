@@ -36,6 +36,12 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
           disableFlip: false,
         },
         (decodedText) => {
+          const now = Date.now();
+          if (decodedText === lastScanRef.current && now - lastScanTimeRef.current < SCAN_COOLDOWN_MS) {
+            return; // skip duplicate within cooldown
+          }
+          lastScanRef.current = decodedText;
+          lastScanTimeRef.current = now;
           console.log('[QR-SCAN] ✅ Decoded:', decodedText);
           onRawScan?.(decodedText);
           onScan(decodedText);

@@ -204,6 +204,19 @@ export default function Scanner() {
               exit={{ opacity: 0 }}
               className="space-y-4"
             >
+              {employees.length === 0 && (
+                <div className="rounded-xl border border-destructive/50 bg-destructive/10 p-4 flex items-start gap-3">
+                  <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-destructive">Nenhum funcionário cadastrado!</p>
+                    <p className="text-xs text-muted-foreground">O scanner não encontrará ninguém. Cadastre funcionários primeiro.</p>
+                    <Link to="/admin/employees">
+                      <Button variant="outline" size="sm" className="mt-2 text-xs">Cadastrar Funcionários</Button>
+                    </Link>
+                  </div>
+                </div>
+              )}
+
               <QRScanner onScan={handleScan} onRawScan={handleRawScan} isActive={step === 'scanning'} />
 
               {/* Debug Card */}
