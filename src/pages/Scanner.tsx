@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, QrCode, Bug, ImageIcon } from 'lucide-react';
+import { X, QrCode, Bug, ImageIcon, AlertTriangle } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { QRScanner } from '@/components/QRScanner';
 import { MealTypeSelector } from '@/components/MealTypeSelector';
