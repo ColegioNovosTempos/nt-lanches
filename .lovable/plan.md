@@ -1,29 +1,35 @@
 
 
-## Diagnóstico Real
+## Analise do Problema
 
-O QR code `Adriana de Souza Pedro Silva - 259` **deveria funcionar** com a lógica atual. A normalização converte o `-` em espaço, resultando em `ADRIANA DE SOUZA PEDRO SILVA 259`, que é exatamente o `qr_code` no banco (`Adriana de Souza Pedro Silva 259`).
+O problema persiste porque **nao sabemos o que os QR codes fisicos realmente contem**. Os QR codes tem um logo "Novos Tempos" no centro, o que pode dificultar a decodificacao. Existem 3 cenarios possiveis:
 
-**O problema real é um race condition**: o Scanner.tsx **não espera os funcionários carregarem do Supabase** antes de ativar a câmera. No celular (conexão mais lenta), o QR é escaneado enquanto `employees` ainda é um array vazio (`[]`). Por isso sempre dá "não encontrado".
+1. **QR nao decodifica** -- o logo no centro impede a leitura pela biblioteca html5-qrcode
+2. **QR decodifica algo inesperado** -- pode ser uma URL, um JSON, ou formato diferente de "Nome - Codigo"
+3. **Funcionarios nao estao cadastrados** -- os dados no localStorage nao correspondem
 
-Evidências:
-- `useEmployees()` retorna `loading` mas o Scanner.tsx **ignora completamente** o estado `loading`
-- O `QRScanner` é ativado com `isActive={step === 'scanning'}` imediatamente, sem verificar se os dados carregaram
-- No debug card, provavelmente mostra "0 funcionário(s) no banco" no momento do scan
+## Plano de Acao
 
-## Plano
+### 1. Adicionar console.log detalhado no scanner para capturar exatamente o que acontece
+Em `src/components/QRScanner.tsx`, adicionar logs no callback de sucesso E no callback de falha para saber se o QR esta sendo decodificado ou nao.
 
-### 1. Bloquear scanner até os dados carregarem
-- Extrair `loading` de `useEmployees()`
-- Passar `isActive={step === 'scanning' && !loading && employees.length > 0}` ao QRScanner
-- Mostrar spinner/indicador "Carregando funcionários..." enquanto `loading === true`
+### 2. Re-adicionar entrada manual de matricula como fallback
+Em `src/pages/Scanner.tsx`, voltar com o campo de entrada manual (que foi removido anteriormente). Isso permite que o usuario digite a matricula quando o scanner falhar, garantindo que o sistema funcione mesmo com problemas de leitura.
 
-### 2. Mostrar contagem de funcionários carregados
-- Exibir badge visível: "189 funcionários carregados" quando pronto
-- Se após carregar `employees.length === 0`, mostrar o aviso existente de "Nenhum funcionário cadastrado"
+### 3. Tornar o matching ainda mais tolerante
+Em `src/lib/qrMatching.ts`:
+- Adicionar estrategia que extrai numeros de URLs (caso o QR contenha algo como `https://site.com/aluno/232`)
+- Reduzir threshold de digitos de 3 para 1 caractere
+- Adicionar matching por qualquer substring numerica encontrada no valor escaneado
 
-### 3. Adicionar retry automático
-- Se o fetch falhar (erro de rede), mostrar botão "Tentar novamente" com `refetch`
+### 4. Melhorar configuracao do scanner para QR codes com logo
+Em `src/components/QRScanner.tsx`:
+- Aumentar area de leitura (qrbox)
+- Habilitar formatos adicionais de codigo
+- Tentar configuracoes mais permissivas para lidar com QR codes com logo embutido
 
-Essas mudanças são em **um único arquivo**: `src/pages/Scanner.tsx` (linhas ~59 e ~150-160).
+### Arquivos alterados
+- `src/components/QRScanner.tsx` -- logs + configuracao melhorada
+- `src/pages/Scanner.tsx` -- re-adicionar entrada manual
+- `src/lib/qrMatching.ts` -- matching mais tolerante (URL, threshold menor)
 
