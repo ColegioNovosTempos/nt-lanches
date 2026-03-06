@@ -10,11 +10,15 @@ interface QRScannerProps {
   isActive: boolean;
 }
 
+const SCAN_COOLDOWN_MS = 3000;
+
 export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const lastScanRef = useRef<string>('');
+  const lastScanTimeRef = useRef<number>(0);
 
   const startScanning = async () => {
     if (!containerRef.current) return;
