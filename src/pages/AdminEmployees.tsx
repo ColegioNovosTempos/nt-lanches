@@ -12,7 +12,9 @@ import {
   Moon,
   Plus,
   Trash2,
-  Upload
+  Upload,
+  FileSpreadsheet,
+  FileText
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
