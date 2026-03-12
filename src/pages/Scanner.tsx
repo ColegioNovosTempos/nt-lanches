@@ -219,7 +219,7 @@ export default function Scanner() {
 
   return (
     <Layout>
-      <div className="max-w-md mx-auto space-y-6 pb-20 md:pb-8">
+      <div className="max-w-md mx-auto space-y-3 pb-20 md:pb-8">
         <PeriodIndicator period={currentPeriod} todayCount={todayWithdrawalsCount} />
 
         <AnimatePresence mode="wait">
