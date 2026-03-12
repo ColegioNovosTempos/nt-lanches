@@ -39,6 +39,10 @@ export default function History() {
   const filteredWithdrawals = useMemo(() => {
     return withdrawals
       .filter((w) => {
+        // Tab filter
+        if (activeTab === 'regular' && w.isManual) return false;
+        if (activeTab === 'manual' && !w.isManual) return false;
+
         if (dateRange.from && dateRange.to) {
           const withdrawalDate = new Date(w.date);
           if (!isWithinInterval(withdrawalDate, { start: startOfDay(dateRange.from), end: endOfDay(dateRange.to) })) return false;
@@ -56,7 +60,9 @@ export default function History() {
         return true;
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [withdrawals, dateRange, mealTypeFilter, periodFilter, departmentFilter, searchTerm]);
+  }, [withdrawals, dateRange, mealTypeFilter, periodFilter, departmentFilter, searchTerm, activeTab]);
+
+  const manualCount = useMemo(() => withdrawals.filter(w => w.isManual).length, [withdrawals]);
 
   // Summary stats
   const stats = useMemo(() => ({
