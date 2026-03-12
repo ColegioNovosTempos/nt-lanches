@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AdminProvider } from "@/contexts/AdminContext";
+import { UnitProvider } from "@/contexts/UnitContext";
 import { AdminGuard } from "@/components/AdminGuard";
 import Scanner from "./pages/Scanner";
 import History from "./pages/History";
