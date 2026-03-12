@@ -22,6 +22,7 @@ const mockEmployees: Employee[] = [
     qrCode: 'Júlio Cezar Silva Vargas 118',
     canWithdraw: true,
     allowedPeriods: ['morning', 'afternoon'],
+    unit: 'Betim',
     createdAt: new Date(),
   },
 ];

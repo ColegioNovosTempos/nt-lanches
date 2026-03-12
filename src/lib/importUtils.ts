@@ -189,6 +189,7 @@ export function convertToEmployees(rows: ImportedRow[]): Employee[] {
     qrCode: `${row.name.trim()} ${row.registration.trim()}`,
     canWithdraw: true,
     allowedPeriods: ['morning', 'afternoon'] as const,
+    unit: 'Betim',
     createdAt: new Date(),
   }));
 }

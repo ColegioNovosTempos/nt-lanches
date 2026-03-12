@@ -396,8 +396,22 @@ export default function AdminEmployees() {
                         onChange={(e) => setEditingEmployee({ ...editingEmployee, department: e.target.value })}
                       />
                     </div>
+                    <div className="space-y-2">
+                      <Label>Unidade</Label>
+                      <Select
+                        value={editingEmployee.unit}
+                        onValueChange={(v) => setEditingEmployee({ ...editingEmployee, unit: v })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Betim">Betim</SelectItem>
+                          <SelectItem value="Contagem">Contagem</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
-                </div>
 
                 {/* Permissions */}
                 <div className="space-y-4">
