@@ -13,6 +13,7 @@ import { useUnit } from '@/contexts/UnitContext';
 export default function Dashboard() {
   const { employees } = useEmployees();
   const { withdrawals } = useWithdrawals();
+  const { currentUnit } = useUnit();
 
   const today = new Date();
   const todayStr = format(today, 'yyyy-MM-dd');
