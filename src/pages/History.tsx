@@ -102,6 +102,7 @@ export default function History() {
     setPeriodFilter('all');
     setDepartmentFilter('all');
     setSearchTerm('');
+    setActiveTab('all');
   };
 
   return (
