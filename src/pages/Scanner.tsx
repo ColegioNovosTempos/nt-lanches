@@ -269,48 +269,37 @@ export default function Scanner() {
                 Entrada Manual (sem QR Code)
               </Button>
 
-              {/* Debug Card */}
-              <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Bug className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium text-foreground">Debug</span>
+              {/* Debug Card - only show on errors */}
+              {debugLog.some(e => !e.found) && (
+                <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Bug className="h-4 w-4 text-destructive" />
+                      <span className="text-sm font-medium text-destructive">Leituras com erro</span>
+                    </div>
+                    <Link to="/admin/qr-diagnostics">
+                      <Button variant="ghost" size="sm" className="gap-1 text-xs">
+                        <ImageIcon className="h-3 w-3" />
+                        Diagnosticar
+                      </Button>
+                    </Link>
                   </div>
-                  <Link to="/admin/qr-diagnostics">
-                    <Button variant="ghost" size="sm" className="gap-1 text-xs">
-                      <ImageIcon className="h-3 w-3" />
-                      Diagnosticar por imagem
-                    </Button>
-                  </Link>
-                </div>
-                {debugLog.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">Nenhuma leitura ainda. {employees.length} funcionário(s) no banco.</p>
-                ) : (
-                  <div className="max-h-60 overflow-y-auto space-y-2">
-                    {debugLog.map((entry, i) => (
+                  <div className="max-h-40 overflow-y-auto space-y-2">
+                    {debugLog.filter(e => !e.found).map((entry, i) => (
                       <div key={i} className="text-xs font-mono p-2 rounded bg-secondary space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className={entry.found ? 'text-primary' : 'text-destructive'}>
-                            {entry.found ? '✓' : '✗'}
-                          </span>
+                          <span className="text-destructive">✗</span>
                           <span className="truncate flex-1 text-foreground">"{entry.value}"</span>
                           <span className="text-muted-foreground">{entry.time}</span>
                         </div>
                         <div className="text-muted-foreground pl-4">
                           Normalizado: "{entry.normalized}"
-                          {entry.method && <span> | Método: {entry.method}</span>}
                         </div>
-                        {entry.strategies && (
-                          <details className="text-muted-foreground pl-4">
-                            <summary className="cursor-pointer">Estratégias ({entry.strategies.length})</summary>
-                            {entry.strategies.map((s, j) => <div key={j}>{s}</div>)}
-                          </details>
-                        )}
                       </div>
                     ))}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </motion.div>
           )}
 
