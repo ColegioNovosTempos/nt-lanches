@@ -91,7 +91,7 @@ export default function AdminEmployees() {
         qrCode: `${newEmployee.name.trim()} ${newEmployee.registration.trim()}`,
         canWithdraw: true,
         allowedPeriods: ['morning', 'afternoon'],
-        unit: currentUnit || 'Betim',
+        unit: 'Betim',
       });
       setNewEmployee({ name: '', registration: '', department: '' });
       setAddDialogOpen(false);
