@@ -10,7 +10,7 @@ interface QRScannerProps {
   isActive: boolean;
 }
 
-const SCAN_COOLDOWN_MS = 3000;
+const SCAN_COOLDOWN_MS = 5000;
 
 export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
   const [isScanning, setIsScanning] = useState(false);

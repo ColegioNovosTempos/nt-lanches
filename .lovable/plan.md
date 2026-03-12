@@ -1,23 +1,35 @@
 
 
-## Plano: Evitar leitura dupla do QR Code
+## Analise do Problema
 
-### Problema
-O scanner QR lê o mesmo código duas vezes rapidamente antes do React atualizar o estado e desativar a câmera. Isso registra duas retiradas (manhã e tarde, ou duas no mesmo período), bloqueando o funcionário indevidamente.
+O problema persiste porque **nao sabemos o que os QR codes fisicos realmente contem**. Os QR codes tem um logo "Novos Tempos" no centro, o que pode dificultar a decodificacao. Existem 3 cenarios possiveis:
 
-### Causa raiz
-O callback `handleScan` muda o `step` via setState, mas o scanner continua ativo até o próximo render. O cooldown de 3s no `QRScanner` evita duplicatas idênticas, mas o `handleScan` no `Scanner.tsx` não tem proteção — ele processa cada chamada.
+1. **QR nao decodifica** -- o logo no centro impede a leitura pela biblioteca html5-qrcode
+2. **QR decodifica algo inesperado** -- pode ser uma URL, um JSON, ou formato diferente de "Nome - Codigo"
+3. **Funcionarios nao estao cadastrados** -- os dados no localStorage nao correspondem
 
-### Solução
-Adicionar um **ref de controle** (`isProcessingRef`) no `Scanner.tsx`:
+## Plano de Acao
 
-1. **`src/pages/Scanner.tsx`** — Criar `const isProcessingRef = useRef(false)`
-   - No início de `handleScan`: se `isProcessingRef.current === true`, retornar imediatamente (ignorar)
-   - Antes de processar (set step, set employee): setar `isProcessingRef.current = true`
-   - No `handleReset`: setar `isProcessingRef.current = false`
+### 1. Adicionar console.log detalhado no scanner para capturar exatamente o que acontece
+Em `src/components/QRScanner.tsx`, adicionar logs no callback de sucesso E no callback de falha para saber se o QR esta sendo decodificado ou nao.
 
-Isso garante que, mesmo que o scanner dispare o callback múltiplas vezes antes do React re-renderizar, apenas a primeira leitura será processada.
+### 2. Re-adicionar entrada manual de matricula como fallback
+Em `src/pages/Scanner.tsx`, voltar com o campo de entrada manual (que foi removido anteriormente). Isso permite que o usuario digite a matricula quando o scanner falhar, garantindo que o sistema funcione mesmo com problemas de leitura.
 
-### Mudança secundária
-- Aumentar o cooldown no `QRScanner.tsx` de 3s para 5s como camada extra de segurança
+### 3. Tornar o matching ainda mais tolerante
+Em `src/lib/qrMatching.ts`:
+- Adicionar estrategia que extrai numeros de URLs (caso o QR contenha algo como `https://site.com/aluno/232`)
+- Reduzir threshold de digitos de 3 para 1 caractere
+- Adicionar matching por qualquer substring numerica encontrada no valor escaneado
+
+### 4. Melhorar configuracao do scanner para QR codes com logo
+Em `src/components/QRScanner.tsx`:
+- Aumentar area de leitura (qrbox)
+- Habilitar formatos adicionais de codigo
+- Tentar configuracoes mais permissivas para lidar com QR codes com logo embutido
+
+### Arquivos alterados
+- `src/components/QRScanner.tsx` -- logs + configuracao melhorada
+- `src/pages/Scanner.tsx` -- re-adicionar entrada manual
+- `src/lib/qrMatching.ts` -- matching mais tolerante (URL, threshold menor)
 

@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, QrCode, Bug, ImageIcon, AlertTriangle, UserSearch } from 'lucide-react';
@@ -136,9 +136,14 @@ export default function Scanner() {
     ]);
   }, [employees]);
 
+  const isProcessingRef = useRef(false);
+
   const handleScan = useCallback((result: string) => {
+    if (isProcessingRef.current) return;
+
     // Check for universal QR first
     if (isUniversalQR(result)) {
+      isProcessingRef.current = true;
       console.log('[SCAN] Universal QR detected, opening manual entry');
       setIsManualEntry(true);
       setStep('manual-entry');
@@ -153,6 +158,8 @@ export default function Scanner() {
     console.log('[SCAN-MATCH] Employee:', match.employee?.name || 'NOT FOUND');
     console.log('[SCAN-MATCH] Employees in DB:', employees.length);
     
+    isProcessingRef.current = true;
+
     if (match.employee) {
       const validation = validateWithdrawal(match.employee);
       if (!validation.valid) {
@@ -204,6 +211,7 @@ export default function Scanner() {
   };
 
   const handleReset = () => {
+    isProcessingRef.current = false;
     setStep('scanning');
     setScannedEmployee(null);
     setSelectedMealType(null);
