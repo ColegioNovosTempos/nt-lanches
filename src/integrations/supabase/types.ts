@@ -27,6 +27,7 @@ export type Database = {
           registration: string
           special_schedule_end: string | null
           special_schedule_start: string | null
+          unit: string
         }
         Insert: {
           allowed_periods?: string[]
@@ -40,6 +41,7 @@ export type Database = {
           registration: string
           special_schedule_end?: string | null
           special_schedule_start?: string | null
+          unit?: string
         }
         Update: {
           allowed_periods?: string[]
@@ -53,6 +55,7 @@ export type Database = {
           registration?: string
           special_schedule_end?: string | null
           special_schedule_start?: string | null
+          unit?: string
         }
         Relationships: []
       }
@@ -102,6 +105,7 @@ export type Database = {
           is_manual: boolean
           meal_type: string
           period: string
+          unit: string
         }
         Insert: {
           date?: string
@@ -112,6 +116,7 @@ export type Database = {
           is_manual?: boolean
           meal_type: string
           period: string
+          unit?: string
         }
         Update: {
           date?: string
@@ -122,6 +127,7 @@ export type Database = {
           is_manual?: boolean
           meal_type?: string
           period?: string
+          unit?: string
         }
         Relationships: [
           {

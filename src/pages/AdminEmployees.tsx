@@ -49,10 +49,13 @@ import { useToast } from '@/hooks/use-toast';
 import { Employee, Period } from '@/types';
 import { ImportEmployeesDialog } from '@/components/ImportEmployeesDialog';
 import { exportEmployeesToPDF, exportEmployeesToExcel } from '@/lib/exportUtils';
+import { useUnit } from '@/contexts/UnitContext';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function AdminEmployees() {
   const { employees, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees } = useEmployees();
   const { deleteAllWithdrawals, deleteByEmployeeId } = useWithdrawals();
+  const { currentUnit } = useUnit();
   const [searchTerm, setSearchTerm] = useState('');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -89,6 +92,7 @@ export default function AdminEmployees() {
         qrCode: `${newEmployee.name.trim()} ${newEmployee.registration.trim()}`,
         canWithdraw: true,
         allowedPeriods: ['morning', 'afternoon'],
+        unit: currentUnit || 'Betim',
       });
       setNewEmployee({ name: '', registration: '', department: '' });
       setAddDialogOpen(false);
@@ -390,6 +394,21 @@ export default function AdminEmployees() {
                         value={editingEmployee.department}
                         onChange={(e) => setEditingEmployee({ ...editingEmployee, department: e.target.value })}
                       />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Unidade</Label>
+                      <Select
+                        value={editingEmployee.unit}
+                        onValueChange={(v) => setEditingEmployee({ ...editingEmployee, unit: v })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Betim">Betim</SelectItem>
+                          <SelectItem value="Contagem">Contagem</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 </div>

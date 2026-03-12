@@ -7,13 +7,16 @@ import {
   ClipboardList, 
   LayoutDashboard,
   Lock,
-  Shield
+  Shield,
+  MapPin
 } from 'lucide-react';
 import logo from '@/assets/logo.png';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
 import { useAdmin } from '@/contexts/AdminContext';
+import { useUnit } from '@/contexts/UnitContext';
+import { UnitSelector } from '@/components/UnitSelector';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -28,6 +31,11 @@ export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const [pinDialogOpen, setPinDialogOpen] = useState(false);
   const { isAdmin } = useAdmin();
+  const { currentUnit, clearUnit } = useUnit();
+
+  if (!currentUnit) {
+    return <UnitSelector fullscreen />;
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -46,6 +54,16 @@ export function Layout({ children }: LayoutProps) {
                 </p>
               </div>
             </Link>
+
+            {/* Unit Badge */}
+            <button
+              onClick={clearUnit}
+              className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/20 transition-colors"
+              title="Trocar unidade"
+            >
+              <MapPin className="h-3 w-3" />
+              {currentUnit}
+            </button>
 
             {/* Mobile Admin Button */}
             <div className="md:hidden">

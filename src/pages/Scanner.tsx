@@ -15,6 +15,7 @@ import { useEmployees } from '@/hooks/useEmployees';
 import { useWithdrawals } from '@/hooks/useWithdrawals';
 import { useToast } from '@/hooks/use-toast';
 import { useAdmin } from '@/contexts/AdminContext';
+import { useUnit } from '@/contexts/UnitContext';
 import { findEmployeeByQR } from '@/lib/qrMatching';
 import { Employee, MealType, Period, Withdrawal } from '@/types';
 import { isToday } from 'date-fns';
@@ -69,6 +70,7 @@ export default function Scanner() {
   const { employees, loading, refetch } = useEmployees();
   const { withdrawals, addWithdrawal } = useWithdrawals();
   const { settings } = useAdmin();
+  const { currentUnit } = useUnit();
   const { toast } = useToast();
 
   const currentPeriod = useMemo(() => getCurrentPeriod(settings), [settings]);
@@ -182,6 +184,7 @@ export default function Scanner() {
         period: currentPeriod,
         date: new Date(),
         isManual: isManualEntry,
+        unit: currentUnit || 'Betim',
       });
 
       toast({

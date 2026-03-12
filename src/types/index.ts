@@ -14,6 +14,7 @@ export interface Employee {
     startTime: string;
     endTime: string;
   };
+  unit: string;
   createdAt: Date;
 }
 
@@ -27,6 +28,7 @@ export interface Withdrawal {
   period: Period;
   date: Date;
   isManual?: boolean;
+  unit?: string;
 }
 
 export interface DailyStats {

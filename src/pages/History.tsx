@@ -15,6 +15,7 @@ import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useWithdrawals } from '@/hooks/useWithdrawals';
+import { useUnit } from '@/contexts/UnitContext';
 import { useToast } from '@/hooks/use-toast';
 import { exportToPDF, exportToExcel } from '@/lib/exportUtils';
 import { MealType, Period } from '@/types';
@@ -22,6 +23,7 @@ import { cn } from '@/lib/utils';
 
 export default function History() {
   const { withdrawals, deleteWithdrawal, deleteAllWithdrawals } = useWithdrawals();
+  const { currentUnit } = useUnit();
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
   const [mealTypeFilter, setMealTypeFilter] = useState<MealType | 'all'>('all');
   const [periodFilter, setPeriodFilter] = useState<Period | 'all'>('all');
@@ -110,7 +112,7 @@ export default function History() {
       <div className="space-y-6 pb-20 md:pb-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="font-display text-3xl font-bold text-foreground">Histórico</motion.h1>
+            <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="font-display text-3xl font-bold text-foreground">Histórico - {currentUnit || 'Todas'}</motion.h1>
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="text-muted-foreground">Visualize e exporte os registros de retiradas</motion.p>
           </div>
           <div className="flex gap-2">

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Withdrawal, MealType, Period } from '@/types';
+import { useUnit } from '@/contexts/UnitContext';
 
 function mapDbToWithdrawal(row: any): Withdrawal {
   return {
@@ -13,18 +14,26 @@ function mapDbToWithdrawal(row: any): Withdrawal {
     period: row.period as Period,
     date: new Date(row.date),
     isManual: row.is_manual || false,
+    unit: row.unit || 'Betim',
   };
 }
 
 export function useWithdrawals() {
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [loading, setLoading] = useState(true);
+  const { currentUnit } = useUnit();
 
   const fetchWithdrawals = useCallback(async () => {
-    const { data, error } = await supabase
+    let query = supabase
       .from('withdrawals')
       .select('*, employees(department)')
       .order('date', { ascending: false });
+    
+    if (currentUnit) {
+      query = query.eq('unit', currentUnit);
+    }
+    
+    const { data, error } = await query;
     
     if (error) {
       console.error('Error fetching withdrawals:', error);
@@ -32,7 +41,7 @@ export function useWithdrawals() {
     }
     setWithdrawals((data || []).map(mapDbToWithdrawal));
     setLoading(false);
-  }, []);
+  }, [currentUnit]);
 
   useEffect(() => {
     fetchWithdrawals();
@@ -56,9 +65,10 @@ export function useWithdrawals() {
       period: w.period,
       date: w.date instanceof Date ? w.date.toISOString() : w.date,
       is_manual: w.isManual || false,
+      unit: w.unit || currentUnit || 'Betim',
     });
     if (error) throw error;
-  }, []);
+  }, [currentUnit]);
 
   const deleteWithdrawal = useCallback(async (id: string) => {
     const { error } = await supabase.from('withdrawals').delete().eq('id', id);
