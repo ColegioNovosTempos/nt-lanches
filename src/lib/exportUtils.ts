@@ -106,6 +106,7 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
     { header: 'Departamento', key: 'departamento', width: 20 },
     { header: 'Tipo de Refeição', key: 'tipo', width: 15 },
     { header: 'Período', key: 'periodo', width: 12 },
+    { header: 'Origem', key: 'origem', width: 12 },
     { header: 'Data', key: 'data', width: 12 },
     { header: 'Hora', key: 'hora', width: 10 },
   ];
