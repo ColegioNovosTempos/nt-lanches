@@ -420,14 +420,13 @@ export default function Scanner() {
                         </div>
                       </details>
                     )}
-                    <div className="border-t border-border pt-2">
-                      <p className="text-xs text-muted-foreground">
-                        {employees.length === 0 
-                          ? '⚠️ Nenhum funcionário cadastrado! Cadastre funcionários primeiro.'
-                          : `${employees.length} funcionário(s) cadastrados no banco de dados.`
-                        }
-                      </p>
-                    </div>
+                    {employees.length === 0 && (
+                      <div className="border-t border-border pt-2">
+                        <p className="text-xs text-muted-foreground">
+                          ⚠️ Nenhum funcionário cadastrado! Cadastre funcionários primeiro.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
                 {debugLog.length === 0 && (
