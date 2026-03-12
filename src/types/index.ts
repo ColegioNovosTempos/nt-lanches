@@ -26,6 +26,7 @@ export interface Withdrawal {
   mealType: MealType;
   period: Period;
   date: Date;
+  isManual?: boolean;
 }
 
 export interface DailyStats {
