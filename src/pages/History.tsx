@@ -27,6 +27,7 @@ export default function History() {
   const [periodFilter, setPeriodFilter] = useState<Period | 'all'>('all');
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeTab, setActiveTab] = useState<string>('all');
   const { toast } = useToast();
 
   // Get unique departments
