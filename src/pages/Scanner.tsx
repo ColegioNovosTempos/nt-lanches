@@ -211,6 +211,7 @@ export default function Scanner() {
   };
 
   const handleReset = () => {
+    isProcessingRef.current = false;
     setStep('scanning');
     setScannedEmployee(null);
     setSelectedMealType(null);
