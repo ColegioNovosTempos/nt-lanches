@@ -265,8 +265,6 @@ export default function Scanner() {
                 </div>
               )}
 
-              {!loading && employees.length > 0 && (
-              )}
 
               <QRScanner onScan={handleScan} onRawScan={handleRawScan} isActive={step === 'scanning' && !loading && employees.length > 0} />
 
