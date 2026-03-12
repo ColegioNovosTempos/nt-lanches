@@ -31,6 +31,11 @@ export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const [pinDialogOpen, setPinDialogOpen] = useState(false);
   const { isAdmin } = useAdmin();
+  const { currentUnit, clearUnit } = useUnit();
+
+  if (!currentUnit) {
+    return <UnitSelector fullscreen />;
+  }
 
   return (
     <div className="min-h-screen bg-background">
