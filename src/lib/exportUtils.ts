@@ -128,6 +128,7 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
       departamento: w.employeeDepartment || '-',
       tipo: mealTypeLabels[w.mealType],
       periodo: periodLabels[w.period] || w.period,
+      origem: w.isManual ? 'Manual' : 'QR Code',
       data: format(new Date(w.date), 'dd/MM/yyyy'),
       hora: format(new Date(w.date), 'HH:mm'),
     });
