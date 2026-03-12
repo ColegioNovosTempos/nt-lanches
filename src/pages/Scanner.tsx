@@ -136,9 +136,14 @@ export default function Scanner() {
     ]);
   }, [employees]);
 
+  const isProcessingRef = useRef(false);
+
   const handleScan = useCallback((result: string) => {
+    if (isProcessingRef.current) return;
+
     // Check for universal QR first
     if (isUniversalQR(result)) {
+      isProcessingRef.current = true;
       console.log('[SCAN] Universal QR detected, opening manual entry');
       setIsManualEntry(true);
       setStep('manual-entry');
