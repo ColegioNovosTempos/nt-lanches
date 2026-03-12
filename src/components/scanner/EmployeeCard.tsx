@@ -21,56 +21,41 @@ export function EmployeeCard({ employee, withdrawals, currentPeriod }: EmployeeC
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="p-6 rounded-xl bg-primary/5 border-2 border-primary/30 shadow-card"
+      className="p-3 rounded-xl bg-primary/5 border-2 border-primary/30 shadow-card"
     >
-      <div className="flex items-start gap-4">
-        {/* Avatar */}
-        <div className="rounded-full bg-primary/10 p-4">
-          <User className="h-10 w-10 text-primary" />
+      <div className="flex items-center gap-3">
+        <div className="rounded-full bg-primary/10 p-2">
+          <User className="h-6 w-6 text-primary" />
         </div>
-        
-        {/* Info */}
-        <div className="flex-1 space-y-3">
-          <div>
-            <p className="text-sm text-muted-foreground">Funcionário identificado</p>
-            <p className="font-display text-2xl font-bold text-foreground">
-              {employee.name}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {employee.registration} • {employee.department}
-            </p>
+        <div className="flex-1 min-w-0">
+          <p className="text-xs text-muted-foreground">Funcionário identificado</p>
+          <p className="font-display text-lg font-bold text-foreground truncate">
+            {employee.name}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {employee.registration} • {employee.department}
+          </p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+            morningDone 
+              ? 'bg-success/10 text-success' 
+              : currentPeriod === 'morning'
+                ? 'bg-primary/10 text-primary'
+                : 'bg-muted text-muted-foreground'
+          }`}>
+            {morningDone ? <Check className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+            Manhã
           </div>
-          
-          {/* Period Status */}
-          <div className="flex gap-4">
-            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${
-              morningDone 
-                ? 'bg-success/10 text-success' 
-                : currentPeriod === 'morning'
-                  ? 'bg-primary/10 text-primary'
-                  : 'bg-muted text-muted-foreground'
-            }`}>
-              {morningDone ? (
-                <Check className="h-4 w-4" />
-              ) : (
-                <Clock className="h-4 w-4" />
-              )}
-              Manhã
-            </div>
-            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${
-              afternoonDone 
-                ? 'bg-success/10 text-success' 
-                : currentPeriod === 'afternoon'
-                  ? 'bg-primary/10 text-primary'
-                  : 'bg-muted text-muted-foreground'
-            }`}>
-              {afternoonDone ? (
-                <Check className="h-4 w-4" />
-              ) : (
-                <Clock className="h-4 w-4" />
-              )}
-              Tarde
-            </div>
+          <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+            afternoonDone 
+              ? 'bg-success/10 text-success' 
+              : currentPeriod === 'afternoon'
+                ? 'bg-primary/10 text-primary'
+                : 'bg-muted text-muted-foreground'
+          }`}>
+            {afternoonDone ? <Check className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+            Tarde
           </div>
         </div>
       </div>
