@@ -165,6 +165,11 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
     ['Tarde', withdrawals.filter(w => w.period === 'afternoon').length],
   ], row);
 
+  row = addSection('Por Origem', [
+    ['QR Code', withdrawals.filter(w => !w.isManual).length],
+    ['Entrada Manual', withdrawals.filter(w => w.isManual).length],
+  ], row);
+
   const deptCounts: Record<string, number> = {};
   withdrawals.forEach(w => {
     const dept = w.employeeDepartment || 'Sem departamento';
