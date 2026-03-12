@@ -36,6 +36,7 @@ export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatór
     w.employeeDepartment || '-',
     mealTypeLabels[w.mealType],
     periodLabels[w.period] || w.period,
+    w.isManual ? 'Manual' : 'QR Code',
     format(new Date(w.date), 'dd/MM/yyyy'),
     format(new Date(w.date), 'HH:mm'),
   ]);
