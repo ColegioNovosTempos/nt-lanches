@@ -81,6 +81,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AdminProvider>
+        </UnitProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

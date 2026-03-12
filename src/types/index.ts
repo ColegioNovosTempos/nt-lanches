@@ -28,6 +28,7 @@ export interface Withdrawal {
   period: Period;
   date: Date;
   isManual?: boolean;
+  unit?: string;
 }
 
 export interface DailyStats {
