@@ -158,6 +158,8 @@ export default function Scanner() {
     console.log('[SCAN-MATCH] Employee:', match.employee?.name || 'NOT FOUND');
     console.log('[SCAN-MATCH] Employees in DB:', employees.length);
     
+    isProcessingRef.current = true;
+
     if (match.employee) {
       const validation = validateWithdrawal(match.employee);
       if (!validation.valid) {
