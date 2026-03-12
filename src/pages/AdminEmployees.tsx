@@ -49,6 +49,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Employee, Period } from '@/types';
 import { ImportEmployeesDialog } from '@/components/ImportEmployeesDialog';
 import { exportEmployeesToPDF, exportEmployeesToExcel } from '@/lib/exportUtils';
+import { useUnit } from '@/contexts/UnitContext';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function AdminEmployees() {
   const { employees, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees } = useEmployees();
