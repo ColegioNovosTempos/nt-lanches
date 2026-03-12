@@ -9,29 +9,14 @@ interface MealTypeSelectorProps {
 }
 
 const mealOptions: { type: MealType; label: string; description: string; icon: typeof Coffee }[] = [
-  { 
-    type: 'bebida', 
-    label: 'Bebida', 
-    description: 'Apenas bebida',
-    icon: Coffee 
-  },
-  { 
-    type: 'comestivel', 
-    label: 'Comestível', 
-    description: 'Apenas alimento',
-    icon: Cookie 
-  },
-  { 
-    type: 'completo', 
-    label: 'Completo', 
-    description: 'Bebida + Alimento',
-    icon: UtensilsCrossed 
-  },
+  { type: 'bebida', label: 'Bebida', description: 'Apenas bebida', icon: Coffee },
+  { type: 'comestivel', label: 'Comestível', description: 'Apenas alimento', icon: Cookie },
+  { type: 'completo', label: 'Completo', description: 'Bebida + Alimento', icon: UtensilsCrossed },
 ];
 
 export function MealTypeSelector({ selected, onSelect }: MealTypeSelectorProps) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div className="grid grid-cols-3 gap-2">
       {mealOptions.map((option, index) => {
         const isSelected = selected === option.type;
         return (
@@ -43,33 +28,33 @@ export function MealTypeSelector({ selected, onSelect }: MealTypeSelectorProps) 
             whileTap={{ scale: 0.95 }}
             onClick={() => onSelect(option.type)}
             className={cn(
-              'relative flex flex-col items-center gap-4 p-8 rounded-2xl border-3 transition-all touch-manipulation',
+              'relative flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all touch-manipulation',
               isSelected
                 ? 'border-primary bg-primary/10 shadow-button scale-[1.02]'
                 : 'border-border bg-card hover:border-primary/50 hover:shadow-card active:scale-[0.98]'
             )}
           >
             <div className={cn(
-              'rounded-full p-5 transition-all',
+              'rounded-full p-2 transition-all',
               isSelected 
                 ? 'bg-primary text-primary-foreground shadow-lg' 
                 : 'bg-secondary text-secondary-foreground'
             )}>
-              <option.icon className="h-10 w-10" strokeWidth={2} />
+              <option.icon className="h-6 w-6" strokeWidth={2} />
             </div>
             <div className="text-center">
               <p className={cn(
-                'font-display text-xl font-bold',
+                'font-display text-sm font-bold',
                 isSelected ? 'text-primary' : 'text-foreground'
               )}>
                 {option.label}
               </p>
-              <p className="text-sm text-muted-foreground mt-1">{option.description}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{option.description}</p>
             </div>
             {isSelected && (
               <motion.div
                 layoutId="selectedMeal"
-                className="absolute inset-0 border-3 border-primary rounded-2xl"
+                className="absolute inset-0 border-2 border-primary rounded-xl"
                 transition={{ type: 'spring', duration: 0.3 }}
               />
             )}

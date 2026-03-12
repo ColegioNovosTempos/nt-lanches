@@ -342,24 +342,24 @@ export default function Scanner() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="space-y-6"
+              className="space-y-3"
             >
               {isManualEntry && (
                 <div className="flex items-center justify-center">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
                     <UserSearch className="h-3 w-3" />
                     Entrada Manual
                   </span>
                 </div>
               )}
               <EmployeeCard employee={scannedEmployee} withdrawals={withdrawals} currentPeriod={currentPeriod} />
-              <div className="space-y-4">
-                <h2 className="font-display text-xl font-semibold text-center text-foreground">Selecione o tipo de retirada</h2>
+              <div className="space-y-2">
+                <h2 className="font-display text-base font-semibold text-center text-foreground">Selecione o tipo de retirada</h2>
                 <MealTypeSelector selected={selectedMealType} onSelect={setSelectedMealType} />
               </div>
-              <div className="flex gap-3">
-                <Button variant="outline" onClick={handleReset} className="flex-1 h-12">Cancelar</Button>
-                <Button onClick={handleConfirmWithdrawal} disabled={!selectedMealType} className="flex-1 h-12 text-lg gradient-primary text-primary-foreground shadow-button">Confirmar Retirada</Button>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={handleReset} className="flex-1 h-10">Cancelar</Button>
+                <Button onClick={handleConfirmWithdrawal} disabled={!selectedMealType} className="flex-1 h-10 text-sm gradient-primary text-primary-foreground shadow-button">Confirmar</Button>
               </div>
             </motion.div>
           )}
