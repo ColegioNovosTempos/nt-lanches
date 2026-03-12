@@ -37,7 +37,7 @@ export default function Dashboard() {
     <Layout>
       <div className="space-y-8 pb-20 md:pb-8">
         <div className="space-y-2">
-          <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="font-display text-3xl font-bold text-foreground">Dashboard</motion.h1>
+          <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="font-display text-3xl font-bold text-foreground">Dashboard - {currentUnit || 'Todas'}</motion.h1>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="flex items-center gap-4 text-muted-foreground">
             <div className="flex items-center gap-2"><Calendar className="h-4 w-4" /><span className="text-sm">{format(today, "EEEE, dd 'de' MMMM", { locale: ptBR })}</span></div>
             <div className="flex items-center gap-2"><Clock className="h-4 w-4" /><span className="text-sm">{format(today, 'HH:mm')}</span></div>

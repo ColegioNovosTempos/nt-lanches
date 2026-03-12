@@ -184,6 +184,7 @@ export default function Scanner() {
         period: currentPeriod,
         date: new Date(),
         isManual: isManualEntry,
+        unit: currentUnit || 'Betim',
       });
 
       toast({

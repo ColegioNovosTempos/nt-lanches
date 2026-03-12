@@ -55,6 +55,16 @@ export function Layout({ children }: LayoutProps) {
               </div>
             </Link>
 
+            {/* Unit Badge */}
+            <button
+              onClick={clearUnit}
+              className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/20 transition-colors"
+              title="Trocar unidade"
+            >
+              <MapPin className="h-3 w-3" />
+              {currentUnit}
+            </button>
+
             {/* Mobile Admin Button */}
             <div className="md:hidden">
               {isAdmin ? (
