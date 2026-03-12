@@ -1,35 +1,77 @@
 
 
-## Analise do Problema
+## Plano: Seletor de Unidade (Betim / Contagem)
 
-O problema persiste porque **nao sabemos o que os QR codes fisicos realmente contem**. Os QR codes tem um logo "Novos Tempos" no centro, o que pode dificultar a decodificacao. Existem 3 cenarios possiveis:
+### Conceito
+Ao abrir o app, o usuario escolhe a unidade (Betim ou Contagem). A escolha fica salva no localStorage do dispositivo. Funcionarios continuam todos juntos no banco -- nao precisa separar. Cada dispositivo funciona como "terminal" de uma unidade.
 
-1. **QR nao decodifica** -- o logo no centro impede a leitura pela biblioteca html5-qrcode
-2. **QR decodifica algo inesperado** -- pode ser uma URL, um JSON, ou formato diferente de "Nome - Codigo"
-3. **Funcionarios nao estao cadastrados** -- os dados no localStorage nao correspondem
+### Banco de Dados
 
-## Plano de Acao
+**Migration 1**: Adicionar coluna `unit` nas duas tabelas:
+```sql
+ALTER TABLE employees ADD COLUMN unit text NOT NULL DEFAULT 'Betim';
+ALTER TABLE withdrawals ADD COLUMN unit text NOT NULL DEFAULT 'Betim';
+```
 
-### 1. Adicionar console.log detalhado no scanner para capturar exatamente o que acontece
-Em `src/components/QRScanner.tsx`, adicionar logs no callback de sucesso E no callback de falha para saber se o QR esta sendo decodificado ou nao.
+Depois, o admin atualiza cada funcionario para a unidade correta via painel (campo novo no formulario de edicao).
 
-### 2. Re-adicionar entrada manual de matricula como fallback
-Em `src/pages/Scanner.tsx`, voltar com o campo de entrada manual (que foi removido anteriormente). Isso permite que o usuario digite a matricula quando o scanner falhar, garantindo que o sistema funcione mesmo com problemas de leitura.
+### Novos Arquivos
 
-### 3. Tornar o matching ainda mais tolerante
-Em `src/lib/qrMatching.ts`:
-- Adicionar estrategia que extrai numeros de URLs (caso o QR contenha algo como `https://site.com/aluno/232`)
-- Reduzir threshold de digitos de 3 para 1 caractere
-- Adicionar matching por qualquer substring numerica encontrada no valor escaneado
+**`src/contexts/UnitContext.tsx`**
+- Context com `currentUnit` (string) e `setCurrentUnit`
+- Persiste em `localStorage('selected-unit')`
+- Se nenhuma unidade salva, `currentUnit = null` (mostra tela de selecao)
 
-### 4. Melhorar configuracao do scanner para QR codes com logo
-Em `src/components/QRScanner.tsx`:
-- Aumentar area de leitura (qrbox)
-- Habilitar formatos adicionais de codigo
-- Tentar configuracoes mais permissivas para lidar com QR codes com logo embutido
+**`src/components/UnitSelector.tsx`**
+- Tela fullscreen com logo + 2 botoes grandes: "Betim" e "Contagem"
+- Aparece quando `currentUnit === null`
+- Botao pequeno no header do Layout para trocar unidade
 
-### Arquivos alterados
-- `src/components/QRScanner.tsx` -- logs + configuracao melhorada
-- `src/pages/Scanner.tsx` -- re-adicionar entrada manual
-- `src/lib/qrMatching.ts` -- matching mais tolerante (URL, threshold menor)
+### Arquivos Modificados
+
+**`src/App.tsx`**
+- Envolver com `UnitProvider`
+
+**`src/components/Layout.tsx`**
+- Mostrar nome da unidade atual no header
+- Botao para trocar unidade (abre seletor)
+
+**`src/hooks/useEmployees.ts`**
+- Adicionar `unit` no mapeamento DB ↔ Employee
+- Filtrar `employees` pela `currentUnit` no fetch (`.eq('unit', currentUnit)`)
+
+**`src/hooks/useWithdrawals.ts`**
+- Adicionar `unit` no mapeamento e no insert
+- Filtrar pela `currentUnit` no fetch
+
+**`src/pages/Scanner.tsx`**
+- Se `currentUnit === null`, mostrar `UnitSelector` ao inves do scanner
+- Gravar `unit` na retirada
+
+**`src/pages/AdminEmployees.tsx`**
+- Campo select "Unidade" no formulario de adicionar/editar funcionario
+- Filtrar lista pela unidade atual (com opcao de ver todas)
+
+**`src/pages/AdminDashboard.tsx`**
+- Filtrar stats pela unidade atual
+- Mostrar "Dashboard - Betim" ou "Dashboard - Contagem" no titulo
+
+**`src/pages/History.tsx`**
+- Filtrar por unidade atual
+- Titulo indica a unidade
+
+**`src/lib/exportUtils.ts`**
+- Incluir "Unidade" no titulo do relatorio PDF/Excel
+
+**`src/types/index.ts`**
+- Adicionar `unit: string` em `Employee` e `Withdrawal`
+
+### Fluxo
+1. Abre o app → tela de selecao de unidade (Betim / Contagem)
+2. Escolhe → salva no localStorage, entra no scanner
+3. Scanner so mostra funcionarios daquela unidade
+4. Retiradas sao gravadas com a unidade
+5. Dashboard e relatorios filtram pela unidade
+6. Admin pode trocar unidade pelo header a qualquer momento
+7. Para separar os funcionarios existentes: admin edita cada um no painel e marca a unidade correta
 
