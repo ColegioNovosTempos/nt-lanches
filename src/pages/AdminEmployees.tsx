@@ -56,7 +56,6 @@ export default function AdminEmployees() {
   const { employees, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees } = useEmployees();
   const { deleteAllWithdrawals, deleteByEmployeeId } = useWithdrawals();
   const { currentUnit } = useUnit();
-  const { deleteAllWithdrawals, deleteByEmployeeId } = useWithdrawals();
   const [searchTerm, setSearchTerm] = useState('');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
