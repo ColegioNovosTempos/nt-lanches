@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Employee, Period } from '@/types';
-import { useUnit } from '@/contexts/UnitContext';
 
 function mapDbToEmployee(row: any): Employee {
   return {
@@ -39,16 +38,9 @@ function mapEmployeeToDb(emp: Partial<Employee> & { name: string; registration: 
 export function useEmployees() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
-  const { currentUnit } = useUnit();
 
   const fetchEmployees = useCallback(async () => {
-    let query = supabase.from('employees').select('*').order('name');
-    
-    if (currentUnit) {
-      query = query.eq('unit', currentUnit);
-    }
-    
-    const { data, error } = await query;
+    const { data, error } = await supabase.from('employees').select('*').order('name');
     
     if (error) {
       console.error('Error fetching employees:', error);
@@ -56,7 +48,7 @@ export function useEmployees() {
     }
     setEmployees((data || []).map(mapDbToEmployee));
     setLoading(false);
-  }, [currentUnit]);
+  }, []);
 
   useEffect(() => {
     fetchEmployees();
