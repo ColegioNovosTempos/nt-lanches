@@ -78,7 +78,10 @@ export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatór
   doc.setTextColor(60);
   doc.text(`Total de retiradas: ${stats.total}`, 14, y); y += 5;
   doc.text(`Bebidas: ${stats.bebida}  |  Comestíveis: ${stats.comestivel}  |  Completos: ${stats.completo}`, 14, y); y += 5;
-  doc.text(`Manhã: ${stats.morning}  |  Tarde: ${stats.afternoon}`, 14, y); y += 8;
+  doc.text(`Manhã: ${stats.morning}  |  Tarde: ${stats.afternoon}`, 14, y); y += 5;
+  const manualCount = withdrawals.filter(w => w.isManual).length;
+  const qrCount = withdrawals.length - manualCount;
+  doc.text(`Via QR Code: ${qrCount}  |  Entrada Manual: ${manualCount}`, 14, y); y += 8;
 
   doc.setFontSize(10);
   doc.setTextColor(34, 139, 34);
