@@ -265,13 +265,6 @@ export default function Scanner() {
                 </div>
               )}
 
-              {!loading && employees.length > 0 && (
-                <div className="flex items-center justify-center gap-2 py-1">
-                  <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-                    ✓ {employees.length} funcionário(s) carregados
-                  </span>
-                </div>
-              )}
 
               <QRScanner onScan={handleScan} onRawScan={handleRawScan} isActive={step === 'scanning' && !loading && employees.length > 0} />
 
