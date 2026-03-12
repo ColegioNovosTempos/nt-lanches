@@ -412,6 +412,7 @@ export default function AdminEmployees() {
                       </Select>
                     </div>
                   </div>
+                </div>
 
                 {/* Permissions */}
                 <div className="space-y-4">
