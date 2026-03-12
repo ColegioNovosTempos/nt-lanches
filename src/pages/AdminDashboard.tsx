@@ -8,6 +8,7 @@ import { WithdrawalTable } from '@/components/WithdrawalTable';
 import { useEmployees } from '@/hooks/useEmployees';
 import { useWithdrawals } from '@/hooks/useWithdrawals';
 import { DailyStats } from '@/types';
+import { useUnit } from '@/contexts/UnitContext';
 
 export default function Dashboard() {
   const { employees } = useEmployees();
