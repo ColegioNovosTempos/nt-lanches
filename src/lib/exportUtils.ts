@@ -36,12 +36,13 @@ export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatór
     w.employeeDepartment || '-',
     mealTypeLabels[w.mealType],
     periodLabels[w.period] || w.period,
+    w.isManual ? 'Manual' : 'QR Code',
     format(new Date(w.date), 'dd/MM/yyyy'),
     format(new Date(w.date), 'HH:mm'),
   ]);
 
   autoTable(doc, {
-    head: [['Nome', 'Matrícula', 'Departamento', 'Tipo', 'Período', 'Data', 'Hora']],
+    head: [['Nome', 'Matrícula', 'Departamento', 'Tipo', 'Período', 'Origem', 'Data', 'Hora']],
     body: tableData,
     startY: 38,
     styles: { fontSize: 8, cellPadding: 2.5 },
@@ -77,7 +78,10 @@ export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatór
   doc.setTextColor(60);
   doc.text(`Total de retiradas: ${stats.total}`, 14, y); y += 5;
   doc.text(`Bebidas: ${stats.bebida}  |  Comestíveis: ${stats.comestivel}  |  Completos: ${stats.completo}`, 14, y); y += 5;
-  doc.text(`Manhã: ${stats.morning}  |  Tarde: ${stats.afternoon}`, 14, y); y += 8;
+  doc.text(`Manhã: ${stats.morning}  |  Tarde: ${stats.afternoon}`, 14, y); y += 5;
+  const manualCount = withdrawals.filter(w => w.isManual).length;
+  const qrCount = withdrawals.length - manualCount;
+  doc.text(`Via QR Code: ${qrCount}  |  Entrada Manual: ${manualCount}`, 14, y); y += 8;
 
   doc.setFontSize(10);
   doc.setTextColor(34, 139, 34);
@@ -102,6 +106,7 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
     { header: 'Departamento', key: 'departamento', width: 20 },
     { header: 'Tipo de Refeição', key: 'tipo', width: 15 },
     { header: 'Período', key: 'periodo', width: 12 },
+    { header: 'Origem', key: 'origem', width: 12 },
     { header: 'Data', key: 'data', width: 12 },
     { header: 'Hora', key: 'hora', width: 10 },
   ];
@@ -123,6 +128,7 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
       departamento: w.employeeDepartment || '-',
       tipo: mealTypeLabels[w.mealType],
       periodo: periodLabels[w.period] || w.period,
+      origem: w.isManual ? 'Manual' : 'QR Code',
       data: format(new Date(w.date), 'dd/MM/yyyy'),
       hora: format(new Date(w.date), 'HH:mm'),
     });
@@ -157,6 +163,11 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
   row = addSection('Por Período', [
     ['Manhã', withdrawals.filter(w => w.period === 'morning').length],
     ['Tarde', withdrawals.filter(w => w.period === 'afternoon').length],
+  ], row);
+
+  row = addSection('Por Origem', [
+    ['QR Code', withdrawals.filter(w => !w.isManual).length],
+    ['Entrada Manual', withdrawals.filter(w => w.isManual).length],
   ], row);
 
   const deptCounts: Record<string, number> = {};

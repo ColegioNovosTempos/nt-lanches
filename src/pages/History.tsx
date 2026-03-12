@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { format, startOfDay, endOfDay, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { FileSpreadsheet, FileText, Calendar, Filter, Download, Trash2, Coffee, Cookie, UtensilsCrossed, Sun, Moon } from 'lucide-react';
+import { FileSpreadsheet, FileText, Calendar, Filter, Download, Trash2, Coffee, Cookie, UtensilsCrossed, Sun, Moon, UserSearch } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { WithdrawalTable } from '@/components/WithdrawalTable';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useWithdrawals } from '@/hooks/useWithdrawals';
 import { useToast } from '@/hooks/use-toast';
 import { exportToPDF, exportToExcel } from '@/lib/exportUtils';
@@ -26,6 +27,7 @@ export default function History() {
   const [periodFilter, setPeriodFilter] = useState<Period | 'all'>('all');
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeTab, setActiveTab] = useState<string>('all');
   const { toast } = useToast();
 
   // Get unique departments
@@ -37,6 +39,10 @@ export default function History() {
   const filteredWithdrawals = useMemo(() => {
     return withdrawals
       .filter((w) => {
+        // Tab filter
+        if (activeTab === 'regular' && w.isManual) return false;
+        if (activeTab === 'manual' && !w.isManual) return false;
+
         if (dateRange.from && dateRange.to) {
           const withdrawalDate = new Date(w.date);
           if (!isWithinInterval(withdrawalDate, { start: startOfDay(dateRange.from), end: endOfDay(dateRange.to) })) return false;
@@ -54,7 +60,9 @@ export default function History() {
         return true;
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [withdrawals, dateRange, mealTypeFilter, periodFilter, departmentFilter, searchTerm]);
+  }, [withdrawals, dateRange, mealTypeFilter, periodFilter, departmentFilter, searchTerm, activeTab]);
+
+  const manualCount = useMemo(() => withdrawals.filter(w => w.isManual).length, [withdrawals]);
 
   // Summary stats
   const stats = useMemo(() => ({
@@ -94,6 +102,7 @@ export default function History() {
     setPeriodFilter('all');
     setDepartmentFilter('all');
     setSearchTerm('');
+    setActiveTab('all');
   };
 
   return (
@@ -116,6 +125,18 @@ export default function History() {
             </AlertDialog>
           </div>
         </div>
+
+        {/* Tabs for Regular vs Manual */}
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="w-full sm:w-auto">
+            <TabsTrigger value="all" className="flex-1 sm:flex-none">Todas ({withdrawals.length})</TabsTrigger>
+            <TabsTrigger value="regular" className="flex-1 sm:flex-none">QR Code ({withdrawals.length - manualCount})</TabsTrigger>
+            <TabsTrigger value="manual" className="flex-1 sm:flex-none gap-1">
+              <UserSearch className="h-3.5 w-3.5" />
+              Manuais ({manualCount})
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {/* Summary Cards */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

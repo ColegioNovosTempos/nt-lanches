@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, QrCode, Bug, ImageIcon, AlertTriangle } from 'lucide-react';
+import { X, QrCode, Bug, ImageIcon, AlertTriangle, UserSearch } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { QRScanner } from '@/components/QRScanner';
 import { MealTypeSelector } from '@/components/MealTypeSelector';
@@ -9,6 +9,7 @@ import { EmployeeCard } from '@/components/scanner/EmployeeCard';
 import { SuccessScreen } from '@/components/scanner/SuccessScreen';
 import { BlockedScreen } from '@/components/scanner/BlockedScreen';
 import { PeriodIndicator } from '@/components/scanner/PeriodIndicator';
+import { ManualEntryScreen } from '@/components/scanner/ManualEntryScreen';
 import { Button } from '@/components/ui/button';
 import { useEmployees } from '@/hooks/useEmployees';
 import { useWithdrawals } from '@/hooks/useWithdrawals';
@@ -18,7 +19,10 @@ import { findEmployeeByQR } from '@/lib/qrMatching';
 import { Employee, MealType, Period, Withdrawal } from '@/types';
 import { isToday } from 'date-fns';
 
-type ScannerStep = 'scanning' | 'select-meal' | 'success' | 'error' | 'blocked';
+// Universal QR codes - when scanned, open manual entry
+const UNIVERSAL_QR_PATTERNS = ['UNIVERSAL', 'NOVOS TEMPOS', 'MANUAL', 'NT LANCHES', 'NT LANCHONETE'];
+
+type ScannerStep = 'scanning' | 'manual-entry' | 'select-meal' | 'success' | 'error' | 'blocked';
 
 function getCurrentPeriod(settings: { morningStart: string; morningEnd: string; afternoonStart: string; afternoonEnd: string }): Period | null {
   const now = new Date();
@@ -48,10 +52,16 @@ function isWithinSpecialSchedule(employee: Employee): boolean {
   return currentMinutes >= (startH * 60 + startM) && currentMinutes < (endH * 60 + endM);
 }
 
+function isUniversalQR(value: string): boolean {
+  const normalized = value.toUpperCase().trim();
+  return UNIVERSAL_QR_PATTERNS.some(p => normalized.includes(p));
+}
+
 export default function Scanner() {
   const [step, setStep] = useState<ScannerStep>('scanning');
   const [scannedEmployee, setScannedEmployee] = useState<Employee | null>(null);
   const [selectedMealType, setSelectedMealType] = useState<MealType | null>(null);
+  const [isManualEntry, setIsManualEntry] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [blockReason, setBlockReason] = useState('');
   const [debugLog, setDebugLog] = useState<Array<{ value: string; found: boolean; time: string; method?: string; normalized?: string; strategies?: string[] }>>([]);
@@ -99,6 +109,19 @@ export default function Scanner() {
     return { valid: true, reason: '' };
   }, [currentPeriod, settings, withdrawals]);
 
+  const handleSelectEmployee = useCallback((employee: Employee) => {
+    const validation = validateWithdrawal(employee);
+    if (!validation.valid) {
+      setScannedEmployee(employee);
+      setBlockReason(validation.reason);
+      setStep('blocked');
+      return;
+    }
+    setScannedEmployee(employee);
+    setIsManualEntry(true);
+    setStep('select-meal');
+  }, [validateWithdrawal]);
+
   const handleRawScan = useCallback((value: string) => {
     const match = findEmployeeByQR(value, employees);
     console.log('[SCAN-DEBUG] Raw value:', JSON.stringify(value));
@@ -112,6 +135,14 @@ export default function Scanner() {
   }, [employees]);
 
   const handleScan = useCallback((result: string) => {
+    // Check for universal QR first
+    if (isUniversalQR(result)) {
+      console.log('[SCAN] Universal QR detected, opening manual entry');
+      setIsManualEntry(true);
+      setStep('manual-entry');
+      return;
+    }
+
     const match = findEmployeeByQR(result, employees);
     
     console.log('[SCAN-MATCH] Input:', JSON.stringify(result));
@@ -129,6 +160,7 @@ export default function Scanner() {
         return;
       }
       setScannedEmployee(match.employee);
+      setIsManualEntry(false);
       setStep('select-meal');
     } else {
       const numbers = result.match(/\d+/g);
@@ -149,11 +181,12 @@ export default function Scanner() {
         mealType: selectedMealType,
         period: currentPeriod,
         date: new Date(),
+        isManual: isManualEntry,
       });
 
       toast({
         title: 'Retirada registrada!',
-        description: `${scannedEmployee.name} - ${selectedMealType === 'bebida' ? 'Bebida' : selectedMealType === 'comestivel' ? 'Comestível' : 'Completo'}`,
+        description: `${scannedEmployee.name} - ${selectedMealType === 'bebida' ? 'Bebida' : selectedMealType === 'comestivel' ? 'Comestível' : 'Completo'}${isManualEntry ? ' (Manual)' : ''}`,
       });
 
       setStep('success');
@@ -171,6 +204,7 @@ export default function Scanner() {
     setStep('scanning');
     setScannedEmployee(null);
     setSelectedMealType(null);
+    setIsManualEntry(false);
     setErrorMessage('');
     setBlockReason('');
   };
@@ -238,6 +272,17 @@ export default function Scanner() {
 
               <QRScanner onScan={handleScan} onRawScan={handleRawScan} isActive={step === 'scanning' && !loading && employees.length > 0} />
 
+              {/* Manual Entry Button */}
+              <Button
+                variant="outline"
+                onClick={() => { setIsManualEntry(true); setStep('manual-entry'); }}
+                className="w-full h-12 gap-2 border-dashed border-2"
+                disabled={loading || employees.length === 0}
+              >
+                <UserSearch className="h-5 w-5" />
+                Entrada Manual (sem QR Code)
+              </Button>
+
               {/* Debug Card */}
               <div className="rounded-xl border border-border bg-card p-4 space-y-3">
                 <div className="flex items-center justify-between">
@@ -283,6 +328,14 @@ export default function Scanner() {
             </motion.div>
           )}
 
+          {step === 'manual-entry' && (
+            <ManualEntryScreen
+              employees={employees}
+              onSelectEmployee={handleSelectEmployee}
+              onCancel={handleReset}
+            />
+          )}
+
           {step === 'select-meal' && scannedEmployee && (
             <motion.div
               key="select-meal"
@@ -291,6 +344,14 @@ export default function Scanner() {
               exit={{ opacity: 0, y: -20 }}
               className="space-y-6"
             >
+              {isManualEntry && (
+                <div className="flex items-center justify-center">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
+                    <UserSearch className="h-3 w-3" />
+                    Entrada Manual
+                  </span>
+                </div>
+              )}
               <EmployeeCard employee={scannedEmployee} withdrawals={withdrawals} currentPeriod={currentPeriod} />
               <div className="space-y-4">
                 <h2 className="font-display text-xl font-semibold text-center text-foreground">Selecione o tipo de retirada</h2>

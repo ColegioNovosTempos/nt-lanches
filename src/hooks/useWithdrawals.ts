@@ -12,6 +12,7 @@ function mapDbToWithdrawal(row: any): Withdrawal {
     mealType: row.meal_type as MealType,
     period: row.period as Period,
     date: new Date(row.date),
+    isManual: row.is_manual || false,
   };
 }
 
@@ -54,6 +55,7 @@ export function useWithdrawals() {
       meal_type: w.mealType,
       period: w.period,
       date: w.date instanceof Date ? w.date.toISOString() : w.date,
+      is_manual: w.isManual || false,
     });
     if (error) throw error;
   }, []);
