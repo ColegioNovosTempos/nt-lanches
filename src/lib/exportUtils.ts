@@ -42,7 +42,7 @@ export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatór
   ]);
 
   autoTable(doc, {
-    head: [['Nome', 'Matrícula', 'Departamento', 'Tipo', 'Período', 'Data', 'Hora']],
+    head: [['Nome', 'Matrícula', 'Departamento', 'Tipo', 'Período', 'Origem', 'Data', 'Hora']],
     body: tableData,
     startY: 38,
     styles: { fontSize: 8, cellPadding: 2.5 },
