@@ -14,6 +14,7 @@ export interface Employee {
     startTime: string;
     endTime: string;
   };
+  unit: string;
   createdAt: Date;
 }
 
