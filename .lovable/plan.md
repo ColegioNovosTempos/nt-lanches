@@ -1,35 +1,29 @@
 
 
-## Analise do Problema
+## Plano: Layout Mobile Compacto para Agilidade no Scanner
 
-O problema persiste porque **nao sabemos o que os QR codes fisicos realmente contem**. Os QR codes tem um logo "Novos Tempos" no centro, o que pode dificultar a decodificacao. Existem 3 cenarios possiveis:
+### Problema
+Na tela de selecao de refeicao (390px mobile), o usuario precisa rolar para baixo para ver todos os botoes e confirmar. Os botoes de tipo de refeicao sao grandes demais (p-8, icones h-10, grid col-1) e o EmployeeCard tambem ocupa muito espaco vertical.
 
-1. **QR nao decodifica** -- o logo no centro impede a leitura pela biblioteca html5-qrcode
-2. **QR decodifica algo inesperado** -- pode ser uma URL, um JSON, ou formato diferente de "Nome - Codigo"
-3. **Funcionarios nao estao cadastrados** -- os dados no localStorage nao correspondem
+### Mudancas
 
-## Plano de Acao
+**1. MealTypeSelector (`src/components/MealTypeSelector.tsx`)**
+- Mudar grid de `grid-cols-1` para `grid-cols-3` sempre (remover breakpoint sm)
+- Reduzir padding de `p-8` para `p-3`
+- Reduzir icones de `h-10 w-10` / `p-5` para `h-6 w-6` / `p-2`
+- Reduzir texto de `text-xl` para `text-sm`
+- Reduzir gap de `gap-4` para `gap-2`
+- Layout horizontal compacto que cabe numa linha
 
-### 1. Adicionar console.log detalhado no scanner para capturar exatamente o que acontece
-Em `src/components/QRScanner.tsx`, adicionar logs no callback de sucesso E no callback de falha para saber se o QR esta sendo decodificado ou nao.
+**2. EmployeeCard (`src/components/scanner/EmployeeCard.tsx`)**
+- Reduzir padding e avatar (p-6 → p-4, avatar p-4 → p-2, icone h-10 → h-6)
+- Nome de `text-2xl` para `text-lg`
+- Mais compacto para liberar espaco vertical
 
-### 2. Re-adicionar entrada manual de matricula como fallback
-Em `src/pages/Scanner.tsx`, voltar com o campo de entrada manual (que foi removido anteriormente). Isso permite que o usuario digite a matricula quando o scanner falhar, garantindo que o sistema funcione mesmo com problemas de leitura.
+**3. Scanner select-meal step (`src/pages/Scanner.tsx`)**
+- Reduzir spacing do container de `space-y-6` para `space-y-3`
+- Titulo "Selecione o tipo" de `text-xl` para `text-base`
+- Botoes Cancelar/Confirmar de `h-12` para `h-10`
 
-### 3. Tornar o matching ainda mais tolerante
-Em `src/lib/qrMatching.ts`:
-- Adicionar estrategia que extrai numeros de URLs (caso o QR contenha algo como `https://site.com/aluno/232`)
-- Reduzir threshold de digitos de 3 para 1 caractere
-- Adicionar matching por qualquer substring numerica encontrada no valor escaneado
-
-### 4. Melhorar configuracao do scanner para QR codes com logo
-Em `src/components/QRScanner.tsx`:
-- Aumentar area de leitura (qrbox)
-- Habilitar formatos adicionais de codigo
-- Tentar configuracoes mais permissivas para lidar com QR codes com logo embutido
-
-### Arquivos alterados
-- `src/components/QRScanner.tsx` -- logs + configuracao melhorada
-- `src/pages/Scanner.tsx` -- re-adicionar entrada manual
-- `src/lib/qrMatching.ts` -- matching mais tolerante (URL, threshold menor)
+Resultado: tudo visivel sem scroll na tela de 390x681px.
 
