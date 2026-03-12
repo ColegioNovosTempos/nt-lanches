@@ -1,0 +1,1 @@
+ALTER TABLE public.withdrawals ADD COLUMN is_manual boolean NOT NULL DEFAULT false;

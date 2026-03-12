@@ -99,6 +99,7 @@ export type Database = {
           employee_name: string
           employee_registration: string
           id: string
+          is_manual: boolean
           meal_type: string
           period: string
         }
@@ -108,6 +109,7 @@ export type Database = {
           employee_name: string
           employee_registration: string
           id?: string
+          is_manual?: boolean
           meal_type: string
           period: string
         }
@@ -117,6 +119,7 @@ export type Database = {
           employee_name?: string
           employee_registration?: string
           id?: string
+          is_manual?: boolean
           meal_type?: string
           period?: string
         }
