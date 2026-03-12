@@ -126,6 +126,18 @@ export default function History() {
           </div>
         </div>
 
+        {/* Tabs for Regular vs Manual */}
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="w-full sm:w-auto">
+            <TabsTrigger value="all" className="flex-1 sm:flex-none">Todas ({withdrawals.length})</TabsTrigger>
+            <TabsTrigger value="regular" className="flex-1 sm:flex-none">QR Code ({withdrawals.length - manualCount})</TabsTrigger>
+            <TabsTrigger value="manual" className="flex-1 sm:flex-none gap-1">
+              <UserSearch className="h-3.5 w-3.5" />
+              Manuais ({manualCount})
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+
         {/* Summary Cards */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <Card>
