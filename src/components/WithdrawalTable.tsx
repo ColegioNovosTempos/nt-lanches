@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Coffee, Cookie, UtensilsCrossed, Trash2, Sun, Moon } from 'lucide-react';
+import { Coffee, Cookie, UtensilsCrossed, Trash2, Sun, Moon, UserSearch } from 'lucide-react';
 import { Withdrawal, MealType, Period } from '@/types';
 import { Button } from '@/components/ui/button';
 import {
