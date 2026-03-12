@@ -70,6 +70,7 @@ export default function Scanner() {
   const { employees, loading, refetch } = useEmployees();
   const { withdrawals, addWithdrawal } = useWithdrawals();
   const { settings } = useAdmin();
+  const { currentUnit } = useUnit();
   const { toast } = useToast();
 
   const currentPeriod = useMemo(() => getCurrentPeriod(settings), [settings]);
