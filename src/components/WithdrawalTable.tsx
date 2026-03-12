@@ -95,7 +95,17 @@ export function WithdrawalTable({ withdrawals, onDelete, showDelete = false }: W
                 transition={{ delay: index * 0.05 }}
                 className="hover:bg-muted/30 transition-colors"
               >
-                <TableCell className="font-medium">{withdrawal.employeeName}</TableCell>
+                <TableCell className="font-medium">
+                  <div className="flex items-center gap-1.5">
+                    {withdrawal.employeeName}
+                    {withdrawal.isManual && (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-medium text-accent-foreground">
+                        <UserSearch className="h-2.5 w-2.5" />
+                        Manual
+                      </span>
+                    )}
+                  </div>
+                </TableCell>
                 <TableCell className="text-muted-foreground">{withdrawal.employeeRegistration}</TableCell>
                 <TableCell className="text-muted-foreground hidden md:table-cell">{withdrawal.employeeDepartment || '-'}</TableCell>
                 <TableCell>
