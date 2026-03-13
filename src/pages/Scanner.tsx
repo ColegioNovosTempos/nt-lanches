@@ -73,7 +73,15 @@ export default function Scanner() {
   const { currentUnit } = useUnit();
   const { toast } = useToast();
 
-  const currentPeriod = useMemo(() => getCurrentPeriod(settings), [settings]);
+  const [currentPeriod, setCurrentPeriod] = useState<Period | null>(() => getCurrentPeriod(settings));
+
+  useEffect(() => {
+    setCurrentPeriod(getCurrentPeriod(settings));
+    const interval = setInterval(() => {
+      setCurrentPeriod(getCurrentPeriod(settings));
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [settings]);
 
   const validateWithdrawal = useCallback((employee: Employee): { valid: boolean; reason: string } => {
     if (!employee.canWithdraw) {
