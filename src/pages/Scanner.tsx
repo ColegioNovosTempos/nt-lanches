@@ -84,6 +84,8 @@ export default function Scanner() {
   }, [settings]);
 
   const validateWithdrawal = useCallback((employee: Employee): { valid: boolean; reason: string } => {
+    // Always recalculate period at validation time for accuracy
+    const livePeriod = getCurrentPeriod(settings);
     if (!employee.canWithdraw) {
       return { valid: false, reason: 'Este funcionário está bloqueado para retiradas.' };
     }
