@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useRef } from 'react';
+import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, QrCode, Bug, ImageIcon, AlertTriangle, UserSearch } from 'lucide-react';
@@ -73,30 +73,40 @@ export default function Scanner() {
   const { currentUnit } = useUnit();
   const { toast } = useToast();
 
-  const currentPeriod = useMemo(() => getCurrentPeriod(settings), [settings]);
+  const [currentPeriod, setCurrentPeriod] = useState<Period | null>(() => getCurrentPeriod(settings));
+
+  useEffect(() => {
+    setCurrentPeriod(getCurrentPeriod(settings));
+    const interval = setInterval(() => {
+      setCurrentPeriod(getCurrentPeriod(settings));
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [settings]);
 
   const validateWithdrawal = useCallback((employee: Employee): { valid: boolean; reason: string } => {
+    // Always recalculate period at validation time for accuracy
+    const livePeriod = getCurrentPeriod(settings);
     if (!employee.canWithdraw) {
       return { valid: false, reason: 'Este funcionário está bloqueado para retiradas.' };
     }
     if (employee.specialSchedule && !isWithinSpecialSchedule(employee)) {
       return { valid: false, reason: `Fora do horário permitido. Horário: ${employee.specialSchedule.startTime} - ${employee.specialSchedule.endTime}` };
     }
-    if (!currentPeriod) {
+    if (!livePeriod) {
       return { valid: false, reason: 'Fora do horário de retirada.' };
     }
-    if (!employee.allowedPeriods.includes(currentPeriod)) {
-      const periodName = currentPeriod === 'morning' ? 'manhã' : 'tarde';
+    if (!employee.allowedPeriods.includes(livePeriod)) {
+      const periodName = livePeriod === 'morning' ? 'manhã' : 'tarde';
       return { valid: false, reason: `Funcionário não autorizado para o período da ${periodName}.` };
     }
     if (settings.blockAfterWithdrawal) {
       const todayWithdrawals = withdrawals.filter(w => 
         w.employeeId === employee.id && 
         isToday(new Date(w.date)) &&
-        w.period === currentPeriod
+        w.period === livePeriod
       );
       if (todayWithdrawals.length > 0) {
-        const periodName = currentPeriod === 'morning' ? 'manhã' : 'tarde';
+        const periodName = livePeriod === 'morning' ? 'manhã' : 'tarde';
         return { valid: false, reason: `Já realizou retirada no período da ${periodName} hoje.` };
       }
     }
@@ -109,7 +119,7 @@ export default function Scanner() {
       return { valid: false, reason: `Limite de ${maxPerDay} retirada${maxPerDay > 1 ? 's' : ''} por dia atingido.` };
     }
     return { valid: true, reason: '' };
-  }, [currentPeriod, settings, withdrawals]);
+  }, [settings, withdrawals]);
 
   const handleSelectEmployee = useCallback((employee: Employee) => {
     const validation = validateWithdrawal(employee);
@@ -180,7 +190,8 @@ export default function Scanner() {
   }, [employees, validateWithdrawal]);
 
   const handleConfirmWithdrawal = async () => {
-    if (!scannedEmployee || !selectedMealType || !currentPeriod) return;
+    const livePeriod = getCurrentPeriod(settings);
+    if (!scannedEmployee || !selectedMealType || !livePeriod) return;
 
     try {
       await addWithdrawal({
@@ -188,7 +199,7 @@ export default function Scanner() {
         employeeName: scannedEmployee.name,
         employeeRegistration: scannedEmployee.registration,
         mealType: selectedMealType,
-        period: currentPeriod,
+        period: livePeriod,
         date: new Date(),
         isManual: isManualEntry,
         unit: currentUnit || 'Betim',
