@@ -1,35 +1,26 @@
 
 
-## Analise do Problema
+## Plano: Corrigir período travado + recalcular no momento do scan
 
-O problema persiste porque **nao sabemos o que os QR codes fisicos realmente contem**. Os QR codes tem um logo "Novos Tempos" no centro, o que pode dificultar a decodificacao. Existem 3 cenarios possiveis:
+### Problema confirmado nos dados
+A retirada de hoje (13/03) às 08:10 BRT foi gravada com `period: "afternoon"` em vez de `"morning"`. O `currentPeriod` estava travado porque usa `useMemo` que só recalcula quando `settings` muda — nunca com o passar do tempo.
 
-1. **QR nao decodifica** -- o logo no centro impede a leitura pela biblioteca html5-qrcode
-2. **QR decodifica algo inesperado** -- pode ser uma URL, um JSON, ou formato diferente de "Nome - Codigo"
-3. **Funcionarios nao estao cadastrados** -- os dados no localStorage nao correspondem
+### Correções em `src/pages/Scanner.tsx`
 
-## Plano de Acao
+1. **Substituir `useMemo` por `useState` + `useEffect` com intervalo de 60s**
+   - Garante que o período atualiza automaticamente quando o relógio passa de manhã para tarde
 
-### 1. Adicionar console.log detalhado no scanner para capturar exatamente o que acontece
-Em `src/components/QRScanner.tsx`, adicionar logs no callback de sucesso E no callback de falha para saber se o QR esta sendo decodificado ou nao.
+2. **Recalcular período no exato momento da validação**
+   - Dentro de `validateWithdrawal`, chamar `getCurrentPeriod(settings)` diretamente em vez de usar o state
+   - Isso garante que mesmo se o intervalo não disparou ainda, a validação usa o período correto
 
-### 2. Re-adicionar entrada manual de matricula como fallback
-Em `src/pages/Scanner.tsx`, voltar com o campo de entrada manual (que foi removido anteriormente). Isso permite que o usuario digite a matricula quando o scanner falhar, garantindo que o sistema funcione mesmo com problemas de leitura.
+3. **Corrigir o registro da retirada**
+   - Em `handleConfirmWithdrawal`, usar `getCurrentPeriod(settings)` em vez de `currentPeriod` do state para gravar o período correto no banco
 
-### 3. Tornar o matching ainda mais tolerante
-Em `src/lib/qrMatching.ts`:
-- Adicionar estrategia que extrai numeros de URLs (caso o QR contenha algo como `https://site.com/aluno/232`)
-- Reduzir threshold de digitos de 3 para 1 caractere
-- Adicionar matching por qualquer substring numerica encontrada no valor escaneado
+### Correção de dados existentes
+- Executar uma query no Supabase para corrigir a retirada de hoje que foi gravada com período errado (de `afternoon` para `morning`)
 
-### 4. Melhorar configuracao do scanner para QR codes com logo
-Em `src/components/QRScanner.tsx`:
-- Aumentar area de leitura (qrbox)
-- Habilitar formatos adicionais de codigo
-- Tentar configuracoes mais permissivas para lidar com QR codes com logo embutido
-
-### Arquivos alterados
-- `src/components/QRScanner.tsx` -- logs + configuracao melhorada
-- `src/pages/Scanner.tsx` -- re-adicionar entrada manual
-- `src/lib/qrMatching.ts` -- matching mais tolerante (URL, threshold menor)
+### Resumo das mudanças
+- 1 arquivo editado: `src/pages/Scanner.tsx`
+- 1 migration SQL para corrigir o dado errado de hoje
 
