@@ -92,21 +92,21 @@ export default function Scanner() {
     if (employee.specialSchedule && !isWithinSpecialSchedule(employee)) {
       return { valid: false, reason: `Fora do horário permitido. Horário: ${employee.specialSchedule.startTime} - ${employee.specialSchedule.endTime}` };
     }
-    if (!currentPeriod) {
+    if (!livePeriod) {
       return { valid: false, reason: 'Fora do horário de retirada.' };
     }
-    if (!employee.allowedPeriods.includes(currentPeriod)) {
-      const periodName = currentPeriod === 'morning' ? 'manhã' : 'tarde';
+    if (!employee.allowedPeriods.includes(livePeriod)) {
+      const periodName = livePeriod === 'morning' ? 'manhã' : 'tarde';
       return { valid: false, reason: `Funcionário não autorizado para o período da ${periodName}.` };
     }
     if (settings.blockAfterWithdrawal) {
       const todayWithdrawals = withdrawals.filter(w => 
         w.employeeId === employee.id && 
         isToday(new Date(w.date)) &&
-        w.period === currentPeriod
+        w.period === livePeriod
       );
       if (todayWithdrawals.length > 0) {
-        const periodName = currentPeriod === 'morning' ? 'manhã' : 'tarde';
+        const periodName = livePeriod === 'morning' ? 'manhã' : 'tarde';
         return { valid: false, reason: `Já realizou retirada no período da ${periodName} hoje.` };
       }
     }
@@ -119,7 +119,7 @@ export default function Scanner() {
       return { valid: false, reason: `Limite de ${maxPerDay} retirada${maxPerDay > 1 ? 's' : ''} por dia atingido.` };
     }
     return { valid: true, reason: '' };
-  }, [currentPeriod, settings, withdrawals]);
+  }, [settings, withdrawals]);
 
   const handleSelectEmployee = useCallback((employee: Employee) => {
     const validation = validateWithdrawal(employee);
