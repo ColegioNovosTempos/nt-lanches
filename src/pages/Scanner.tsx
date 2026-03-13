@@ -190,7 +190,8 @@ export default function Scanner() {
   }, [employees, validateWithdrawal]);
 
   const handleConfirmWithdrawal = async () => {
-    if (!scannedEmployee || !selectedMealType || !currentPeriod) return;
+    const livePeriod = getCurrentPeriod(settings);
+    if (!scannedEmployee || !selectedMealType || !livePeriod) return;
 
     try {
       await addWithdrawal({
@@ -198,7 +199,7 @@ export default function Scanner() {
         employeeName: scannedEmployee.name,
         employeeRegistration: scannedEmployee.registration,
         mealType: selectedMealType,
-        period: currentPeriod,
+        period: livePeriod,
         date: new Date(),
         isManual: isManualEntry,
         unit: currentUnit || 'Betim',
