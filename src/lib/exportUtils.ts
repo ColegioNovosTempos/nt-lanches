@@ -99,7 +99,7 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
   const workbook = new ExcelJS.Workbook();
 
   // ===== Aba Retiradas =====
-  const ws = workbook.addWorksheet('Retiradas');
+  const ws = workbook.addWorksheet(unitName ? `Retiradas — ${unitName}` : 'Retiradas');
   ws.columns = [
     { header: 'Nome', key: 'nome', width: 30 },
     { header: 'Matrícula', key: 'matricula', width: 15 },
