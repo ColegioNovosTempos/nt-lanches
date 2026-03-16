@@ -257,7 +257,7 @@ export function exportEmployeesToPDF(employees: Employee[], unitName?: string) {
   doc.save(`funcionarios_${format(new Date(), 'yyyy-MM-dd_HH-mm')}.pdf`);
 }
 
-export async function exportEmployeesToExcel(employees: Employee[]) {
+export async function exportEmployeesToExcel(employees: Employee[], unitName?: string) {
   const workbook = new ExcelJS.Workbook();
   const ws = workbook.addWorksheet('Funcionários');
   ws.columns = [
