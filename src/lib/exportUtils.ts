@@ -16,7 +16,7 @@ const periodLabels: Record<Period, string> = {
   afternoon: 'Tarde',
 };
 
-export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatório de Retiradas') {
+export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatório de Retiradas', unitName?: string) {
   const doc = new jsPDF();
 
   // Header
