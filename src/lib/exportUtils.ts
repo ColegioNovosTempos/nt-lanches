@@ -227,7 +227,7 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
 
 // ===== Employee Exports =====
 
-export function exportEmployeesToPDF(employees: Employee[]) {
+export function exportEmployeesToPDF(employees: Employee[], unitName?: string) {
   const doc = new jsPDF();
   doc.setFontSize(20);
   doc.setTextColor(34, 139, 34);
