@@ -50,6 +50,7 @@ import { Employee, Period } from '@/types';
 import { ImportEmployeesDialog } from '@/components/ImportEmployeesDialog';
 import { exportEmployeesToPDF, exportEmployeesToExcel } from '@/lib/exportUtils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useUnit } from '@/contexts/UnitContext';
 
 export default function AdminEmployees() {
   const { employees, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees } = useEmployees();
