@@ -95,7 +95,7 @@ export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatór
   doc.save(`retiradas_${format(new Date(), 'yyyy-MM-dd_HH-mm')}.pdf`);
 }
 
-export async function exportToExcel(withdrawals: Withdrawal[], fileName: string = 'retiradas') {
+export async function exportToExcel(withdrawals: Withdrawal[], fileName: string = 'retiradas', unitName?: string) {
   const workbook = new ExcelJS.Workbook();
 
   // ===== Aba Retiradas =====
