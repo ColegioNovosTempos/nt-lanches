@@ -25,10 +25,10 @@ export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatór
   doc.text('NT Lanchonete', 14, 18);
   doc.setFontSize(12);
   doc.setTextColor(80);
-  doc.text(title, 14, 26);
+  doc.text(unitName ? `${title} — Unidade ${unitName}` : title, 14, 26);
   doc.setFontSize(9);
   doc.setTextColor(120);
-  doc.text(`Gerado em: ${format(new Date(), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}`, 14, 33);
+  doc.text(`Gerado em: ${format(new Date(), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}${unitName ? `  •  Unidade: ${unitName}` : ''}`, 14, 33);
 
   const tableData = withdrawals.map((w) => [
     w.employeeName,
