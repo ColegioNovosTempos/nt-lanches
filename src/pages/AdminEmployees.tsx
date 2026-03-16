@@ -50,10 +50,12 @@ import { Employee, Period } from '@/types';
 import { ImportEmployeesDialog } from '@/components/ImportEmployeesDialog';
 import { exportEmployeesToPDF, exportEmployeesToExcel } from '@/lib/exportUtils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useUnit } from '@/contexts/UnitContext';
 
 export default function AdminEmployees() {
   const { employees, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees } = useEmployees();
   const { deleteAllWithdrawals, deleteByEmployeeId } = useWithdrawals();
+  const { currentUnit } = useUnit();
   
   const [searchTerm, setSearchTerm] = useState('');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
@@ -211,7 +213,7 @@ export default function AdminEmployees() {
             )}
             <Button 
               variant="outline"
-              onClick={() => { exportEmployeesToPDF(employees); toast({ title: 'PDF gerado!' }); }}
+              onClick={() => { exportEmployeesToPDF(employees, currentUnit || undefined); toast({ title: 'PDF gerado!' }); }}
               className="gap-2"
             >
               <FileText className="h-4 w-4" />
@@ -219,7 +221,7 @@ export default function AdminEmployees() {
             </Button>
             <Button 
               variant="outline"
-              onClick={() => { exportEmployeesToExcel(employees); toast({ title: 'Excel gerado!' }); }}
+              onClick={() => { exportEmployeesToExcel(employees, currentUnit || undefined); toast({ title: 'Excel gerado!' }); }}
               className="gap-2"
             >
               <FileSpreadsheet className="h-4 w-4" />

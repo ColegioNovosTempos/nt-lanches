@@ -16,7 +16,7 @@ const periodLabels: Record<Period, string> = {
   afternoon: 'Tarde',
 };
 
-export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatório de Retiradas') {
+export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatório de Retiradas', unitName?: string) {
   const doc = new jsPDF();
 
   // Header
@@ -25,10 +25,10 @@ export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatór
   doc.text('NT Lanchonete', 14, 18);
   doc.setFontSize(12);
   doc.setTextColor(80);
-  doc.text(title, 14, 26);
+  doc.text(unitName ? `${title} — Unidade ${unitName}` : title, 14, 26);
   doc.setFontSize(9);
   doc.setTextColor(120);
-  doc.text(`Gerado em: ${format(new Date(), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}`, 14, 33);
+  doc.text(`Gerado em: ${format(new Date(), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}${unitName ? `  •  Unidade: ${unitName}` : ''}`, 14, 33);
 
   const tableData = withdrawals.map((w) => [
     w.employeeName,
@@ -95,11 +95,11 @@ export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatór
   doc.save(`retiradas_${format(new Date(), 'yyyy-MM-dd_HH-mm')}.pdf`);
 }
 
-export async function exportToExcel(withdrawals: Withdrawal[], fileName: string = 'retiradas') {
+export async function exportToExcel(withdrawals: Withdrawal[], fileName: string = 'retiradas', unitName?: string) {
   const workbook = new ExcelJS.Workbook();
 
   // ===== Aba Retiradas =====
-  const ws = workbook.addWorksheet('Retiradas');
+  const ws = workbook.addWorksheet(unitName ? `Retiradas — ${unitName}` : 'Retiradas');
   ws.columns = [
     { header: 'Nome', key: 'nome', width: 30 },
     { header: 'Matrícula', key: 'matricula', width: 15 },
@@ -227,14 +227,14 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
 
 // ===== Employee Exports =====
 
-export function exportEmployeesToPDF(employees: Employee[]) {
+export function exportEmployeesToPDF(employees: Employee[], unitName?: string) {
   const doc = new jsPDF();
   doc.setFontSize(20);
   doc.setTextColor(34, 139, 34);
   doc.text('NT Lanchonete', 14, 18);
   doc.setFontSize(12);
   doc.setTextColor(80);
-  doc.text('Lista de Funcionários', 14, 26);
+  doc.text(unitName ? `Lista de Funcionários — Unidade ${unitName}` : 'Lista de Funcionários', 14, 26);
   doc.setFontSize(9);
   doc.setTextColor(120);
   doc.text(`Gerado em: ${format(new Date(), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}  •  ${employees.length} funcionário(s)`, 14, 33);
@@ -257,9 +257,9 @@ export function exportEmployeesToPDF(employees: Employee[]) {
   doc.save(`funcionarios_${format(new Date(), 'yyyy-MM-dd_HH-mm')}.pdf`);
 }
 
-export async function exportEmployeesToExcel(employees: Employee[]) {
+export async function exportEmployeesToExcel(employees: Employee[], unitName?: string) {
   const workbook = new ExcelJS.Workbook();
-  const ws = workbook.addWorksheet('Funcionários');
+  const ws = workbook.addWorksheet(unitName ? `Funcionários — ${unitName}` : 'Funcionários');
   ws.columns = [
     { header: 'Nome', key: 'nome', width: 30 },
     { header: 'Matrícula', key: 'matricula', width: 15 },

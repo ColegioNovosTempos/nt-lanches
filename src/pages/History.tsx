@@ -78,13 +78,13 @@ export default function History() {
 
   const handleExportPDF = () => {
     if (filteredWithdrawals.length === 0) { toast({ title: 'Nenhum dado para exportar', variant: 'destructive' }); return; }
-    exportToPDF(filteredWithdrawals);
+    exportToPDF(filteredWithdrawals, 'Relatório de Retiradas', currentUnit || undefined);
     toast({ title: 'PDF gerado!' });
   };
 
   const handleExportExcel = () => {
     if (filteredWithdrawals.length === 0) { toast({ title: 'Nenhum dado para exportar', variant: 'destructive' }); return; }
-    exportToExcel(filteredWithdrawals);
+    exportToExcel(filteredWithdrawals, 'retiradas', currentUnit || undefined);
     toast({ title: 'Excel gerado!' });
   };
 
