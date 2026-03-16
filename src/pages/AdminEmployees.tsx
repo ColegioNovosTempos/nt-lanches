@@ -211,7 +211,7 @@ export default function AdminEmployees() {
             )}
             <Button 
               variant="outline"
-              onClick={() => { exportEmployeesToPDF(employees); toast({ title: 'PDF gerado!' }); }}
+              onClick={() => { exportEmployeesToPDF(employees, currentUnit || undefined); toast({ title: 'PDF gerado!' }); }}
               className="gap-2"
             >
               <FileText className="h-4 w-4" />
