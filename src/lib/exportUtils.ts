@@ -234,7 +234,7 @@ export function exportEmployeesToPDF(employees: Employee[]) {
   doc.text('NT Lanchonete', 14, 18);
   doc.setFontSize(12);
   doc.setTextColor(80);
-  doc.text('Lista de Funcionários', 14, 26);
+  doc.text(unitName ? `Lista de Funcionários — Unidade ${unitName}` : 'Lista de Funcionários', 14, 26);
   doc.setFontSize(9);
   doc.setTextColor(120);
   doc.text(`Gerado em: ${format(new Date(), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}  •  ${employees.length} funcionário(s)`, 14, 33);
