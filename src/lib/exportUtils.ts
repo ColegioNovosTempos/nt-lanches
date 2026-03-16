@@ -259,7 +259,7 @@ export function exportEmployeesToPDF(employees: Employee[], unitName?: string) {
 
 export async function exportEmployeesToExcel(employees: Employee[], unitName?: string) {
   const workbook = new ExcelJS.Workbook();
-  const ws = workbook.addWorksheet('Funcionários');
+  const ws = workbook.addWorksheet(unitName ? `Funcionários — ${unitName}` : 'Funcionários');
   ws.columns = [
     { header: 'Nome', key: 'nome', width: 30 },
     { header: 'Matrícula', key: 'matricula', width: 15 },

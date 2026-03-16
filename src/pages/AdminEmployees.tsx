@@ -219,7 +219,7 @@ export default function AdminEmployees() {
             </Button>
             <Button 
               variant="outline"
-              onClick={() => { exportEmployeesToExcel(employees); toast({ title: 'Excel gerado!' }); }}
+              onClick={() => { exportEmployeesToExcel(employees, currentUnit || undefined); toast({ title: 'Excel gerado!' }); }}
               className="gap-2"
             >
               <FileSpreadsheet className="h-4 w-4" />
