@@ -21,7 +21,7 @@ export function EmployeeCard({ employee, withdrawals, currentPeriod }: EmployeeC
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="p-3 rounded-xl bg-primary/5 border-2 border-primary/30 shadow-card"
+      className="p-4 rounded-2xl bg-primary/5 border-2 border-primary/20 shadow-sm"
     >
       <div className="flex items-center gap-3">
         <div className="rounded-full bg-primary/10 p-2">

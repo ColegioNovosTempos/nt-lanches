@@ -41,8 +41,8 @@ export function Layout({ children }: LayoutProps) {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 py-2 sm:py-3 md:py-4">
+      <header className="sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-md shadow-sm">
+        <div className="container mx-auto px-4 py-3 sm:py-4 md:py-4">
           <div className="flex items-center justify-between">
             <Link to="/" className="flex items-center gap-2 sm:gap-3">
               <img src={logo} alt="NT Lanches" className="h-8 sm:h-10 md:h-12 w-auto" />

@@ -142,51 +142,51 @@ export default function History() {
 
         {/* Summary Cards */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <Card>
+          <Card className="rounded-2xl shadow-sm">
             <CardContent className="p-4 text-center">
               <p className="text-2xl font-bold text-foreground">{stats.total}</p>
-              <p className="text-xs text-muted-foreground">Total</p>
+              <p className="text-xs text-muted-foreground mt-1">Total</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="rounded-2xl shadow-sm">
             <CardContent className="p-4 text-center">
               <div className="flex items-center justify-center gap-1 mb-1"><Coffee className="h-4 w-4 text-info" /></div>
               <p className="text-2xl font-bold text-foreground">{stats.bebida}</p>
-              <p className="text-xs text-muted-foreground">Bebidas</p>
+              <p className="text-xs text-muted-foreground mt-1">Bebidas</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="rounded-2xl shadow-sm">
             <CardContent className="p-4 text-center">
               <div className="flex items-center justify-center gap-1 mb-1"><Cookie className="h-4 w-4 text-warning" /></div>
               <p className="text-2xl font-bold text-foreground">{stats.comestivel}</p>
-              <p className="text-xs text-muted-foreground">Comestíveis</p>
+              <p className="text-xs text-muted-foreground mt-1">Comestíveis</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="rounded-2xl shadow-sm">
             <CardContent className="p-4 text-center">
               <div className="flex items-center justify-center gap-1 mb-1"><UtensilsCrossed className="h-4 w-4 text-success" /></div>
               <p className="text-2xl font-bold text-foreground">{stats.completo}</p>
-              <p className="text-xs text-muted-foreground">Completos</p>
+              <p className="text-xs text-muted-foreground mt-1">Completos</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="rounded-2xl shadow-sm">
             <CardContent className="p-4 text-center">
-              <div className="flex items-center justify-center gap-1 mb-1"><Sun className="h-4 w-4 text-amber-500" /></div>
+              <div className="flex items-center justify-center gap-1 mb-1"><Sun className="h-4 w-4 text-warning" /></div>
               <p className="text-2xl font-bold text-foreground">{stats.morning}</p>
-              <p className="text-xs text-muted-foreground">Manhã</p>
+              <p className="text-xs text-muted-foreground mt-1">Manhã</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="rounded-2xl shadow-sm">
             <CardContent className="p-4 text-center">
-              <div className="flex items-center justify-center gap-1 mb-1"><Moon className="h-4 w-4 text-indigo-500" /></div>
+              <div className="flex items-center justify-center gap-1 mb-1"><Moon className="h-4 w-4 text-info" /></div>
               <p className="text-2xl font-bold text-foreground">{stats.afternoon}</p>
-              <p className="text-xs text-muted-foreground">Tarde</p>
+              <p className="text-xs text-muted-foreground mt-1">Tarde</p>
             </CardContent>
           </Card>
         </motion.div>
 
         {/* Filters */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 p-4 rounded-xl bg-card border border-border">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 p-5 rounded-2xl bg-card border border-border/60 shadow-sm">
           <div className="space-y-2"><Label>Buscar</Label><Input placeholder="Nome ou matrícula..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} /></div>
           <div className="space-y-2">
             <Label>Período (data)</Label>
