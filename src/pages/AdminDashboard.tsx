@@ -5,6 +5,7 @@ import { ptBR } from 'date-fns/locale';
 import { Layout } from '@/components/Layout';
 import { StatsCard } from '@/components/StatsCard';
 import { WithdrawalTable } from '@/components/WithdrawalTable';
+import { DashboardCharts } from '@/components/DashboardCharts';
 import { useEmployees } from '@/hooks/useEmployees';
 import { useWithdrawals } from '@/hooks/useWithdrawals';
 import { DailyStats } from '@/types';
