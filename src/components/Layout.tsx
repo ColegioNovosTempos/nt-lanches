@@ -14,6 +14,7 @@ import logo from '@/assets/logo.png';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAdmin } from '@/contexts/AdminContext';
 import { useUnit } from '@/contexts/UnitContext';
 import { UnitSelector } from '@/components/UnitSelector';
