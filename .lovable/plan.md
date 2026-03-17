@@ -1,35 +1,59 @@
 
 
-## Analise do Problema
+## Plano: Melhorias visuais sem alterar cores — manter tema branco, mais intuitivo e agradavel
 
-O problema persiste porque **nao sabemos o que os QR codes fisicos realmente contem**. Os QR codes tem um logo "Novos Tempos" no centro, o que pode dificultar a decodificacao. Existem 3 cenarios possiveis:
+### O que muda
 
-1. **QR nao decodifica** -- o logo no centro impede a leitura pela biblioteca html5-qrcode
-2. **QR decodifica algo inesperado** -- pode ser uma URL, um JSON, ou formato diferente de "Nome - Codigo"
-3. **Funcionarios nao estao cadastrados** -- os dados no localStorage nao correspondem
+O tema continua branco (light) como padrão. O ThemeToggle permanece para quem quiser dark mode, mas o default volta a ser light (forçar `light` no localStorage se não houver preferência salva).
 
-## Plano de Acao
+### Melhorias visuais planejadas
 
-### 1. Adicionar console.log detalhado no scanner para capturar exatamente o que acontece
-Em `src/components/QRScanner.tsx`, adicionar logs no callback de sucesso E no callback de falha para saber se o QR esta sendo decodificado ou nao.
+**1. Layout / Header (Layout.tsx)**
+- Adicionar sombra suave no header (`shadow-sm`) para separação visual mais clara
+- Aumentar levemente o padding interno
+- Melhorar espaçamento do badge de unidade e botões no mobile
 
-### 2. Re-adicionar entrada manual de matricula como fallback
-Em `src/pages/Scanner.tsx`, voltar com o campo de entrada manual (que foi removido anteriormente). Isso permite que o usuario digite a matricula quando o scanner falhar, garantindo que o sistema funcione mesmo com problemas de leitura.
+**2. Unit Selector fullscreen (UnitSelector.tsx)**
+- Adicionar um gradiente sutil de fundo (`gradient-hero`)
+- Cards de unidade com sombra e ícone maior, visual mais "premium"
+- Adicionar a descrição embaixo do nome da unidade
 
-### 3. Tornar o matching ainda mais tolerante
-Em `src/lib/qrMatching.ts`:
-- Adicionar estrategia que extrai numeros de URLs (caso o QR contenha algo como `https://site.com/aluno/232`)
-- Reduzir threshold de digitos de 3 para 1 caractere
-- Adicionar matching por qualquer substring numerica encontrada no valor escaneado
+**3. Scanner — tela principal (Scanner.tsx)**
+- Cantos mais arredondados e sombras suaves nos cards
+- Botão de entrada manual mais visível com ícone destacado
+- Melhorar espaçamento geral
 
-### 4. Melhorar configuracao do scanner para QR codes com logo
-Em `src/components/QRScanner.tsx`:
-- Aumentar area de leitura (qrbox)
-- Habilitar formatos adicionais de codigo
-- Tentar configuracoes mais permissivas para lidar com QR codes com logo embutido
+**4. Stats Cards (StatsCard.tsx)**
+- Adicionar sombra mais pronunciada no hover
+- Valor numérico com tamanho maior para destaque
+- Separador sutil entre ícone e conteúdo
 
-### Arquivos alterados
-- `src/components/QRScanner.tsx` -- logs + configuracao melhorada
-- `src/pages/Scanner.tsx` -- re-adicionar entrada manual
-- `src/lib/qrMatching.ts` -- matching mais tolerante (URL, threshold menor)
+**5. Dashboard (AdminDashboard.tsx)**
+- Cards de resumo com sombra e hover suave
+- Melhor hierarquia tipográfica no header (data/hora menores)
+- Seções com títulos mais visíveis
+
+**6. Histórico (History.tsx)**
+- Filtros com fundo mais sutil, bordas arredondadas
+- Cards de resumo com sombras leves
+- Barra de contagem com visual mais limpo
+
+**7. Admin painel (Admin.tsx)**
+- Cards de navegação com sombra e transição de elevação no hover
+- KPI cards com layout mais espaçado
+
+**8. ThemeToggle — default light**
+- Mudar inicialização: se não houver tema salvo, usar `light` (não seguir `prefers-color-scheme`)
+
+### Arquivos editados
+- `src/components/ThemeToggle.tsx` — default light
+- `src/components/Layout.tsx` — header shadow, espaçamento
+- `src/components/UnitSelector.tsx` — visual premium
+- `src/components/StatsCard.tsx` — sombras e tipografia
+- `src/pages/AdminDashboard.tsx` — hierarquia visual
+- `src/pages/Admin.tsx` — cards com elevação
+- `src/pages/History.tsx` — filtros e cards
+- `src/components/scanner/EmployeeCard.tsx` — sombra e espaçamento
+
+Nenhuma cor será alterada. Foco em sombras, espaçamento, tipografia e micro-interações.
 
