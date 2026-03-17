@@ -5,6 +5,7 @@ import { ptBR } from 'date-fns/locale';
 import { Layout } from '@/components/Layout';
 import { StatsCard } from '@/components/StatsCard';
 import { WithdrawalTable } from '@/components/WithdrawalTable';
+import { DashboardCharts } from '@/components/DashboardCharts';
 import { useEmployees } from '@/hooks/useEmployees';
 import { useWithdrawals } from '@/hooks/useWithdrawals';
 import { DailyStats } from '@/types';
@@ -56,7 +57,9 @@ export default function Dashboard() {
           <div className="p-4 rounded-xl bg-secondary/50 border border-border"><p className="text-sm text-muted-foreground">Total de retiradas</p><p className="font-display text-2xl font-bold text-foreground">{withdrawals.length}</p></div>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="space-y-4">
+        <DashboardCharts withdrawals={withdrawals} />
+
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="space-y-4">
           <h2 className="font-display text-xl font-semibold text-foreground">Retiradas Recentes</h2>
           <WithdrawalTable withdrawals={recentWithdrawals} />
         </motion.div>
