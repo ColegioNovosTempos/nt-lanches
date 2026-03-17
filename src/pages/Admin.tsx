@@ -98,11 +98,11 @@ export default function Admin() {
           {adminCards.map((card, index) => (
             <motion.div key={card.href} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + index * 0.1 }}>
               <Link to={card.href}>
-                <Card className="h-full hover:shadow-lg-custom transition-all duration-300 hover:-translate-y-1 cursor-pointer group">
-                  <CardHeader>
-                    <div className={`rounded-xl ${card.bgColor} p-3 w-fit group-hover:scale-110 transition-transform`}><card.icon className={`h-6 w-6 ${card.color}`} /></div>
-                    <CardTitle className="font-display">{card.title}</CardTitle>
-                    <CardDescription>{card.description}</CardDescription>
+                <Card className="h-full rounded-2xl shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 cursor-pointer group border-border/60">
+                  <CardHeader className="space-y-3">
+                    <div className={`rounded-xl ${card.bgColor} p-3.5 w-fit group-hover:scale-110 transition-transform`}><card.icon className={`h-6 w-6 ${card.color}`} /></div>
+                    <CardTitle className="font-display text-lg">{card.title}</CardTitle>
+                    <CardDescription className="text-sm">{card.description}</CardDescription>
                   </CardHeader>
                 </Card>
               </Link>

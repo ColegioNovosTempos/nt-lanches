@@ -53,8 +53,8 @@ export default function Dashboard() {
         </div>
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="grid grid-cols-2 gap-4">
-          <div className="p-4 rounded-xl bg-secondary/50 border border-border"><p className="text-sm text-muted-foreground">Funcionários cadastrados</p><p className="font-display text-2xl font-bold text-foreground">{employees.length}</p></div>
-          <div className="p-4 rounded-xl bg-secondary/50 border border-border"><p className="text-sm text-muted-foreground">Total de retiradas</p><p className="font-display text-2xl font-bold text-foreground">{withdrawals.length}</p></div>
+          <div className="p-5 rounded-2xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow"><p className="text-sm text-muted-foreground">Funcionários cadastrados</p><p className="font-display text-3xl font-bold text-foreground mt-1">{employees.length}</p></div>
+          <div className="p-5 rounded-2xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow"><p className="text-sm text-muted-foreground">Total de retiradas</p><p className="font-display text-3xl font-bold text-foreground mt-1">{withdrawals.length}</p></div>
         </motion.div>
 
         <DashboardCharts withdrawals={withdrawals} />

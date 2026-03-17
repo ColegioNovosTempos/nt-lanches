@@ -281,10 +281,10 @@ export default function Scanner() {
               <Button
                 variant="outline"
                 onClick={() => { setIsManualEntry(true); setStep('manual-entry'); }}
-                className="w-full h-12 gap-2 border-dashed border-2"
+                className="w-full h-14 gap-3 border-dashed border-2 rounded-2xl text-base font-medium hover:bg-primary/5 hover:border-primary/40 transition-all"
                 disabled={loading || employees.length === 0}
               >
-                <UserSearch className="h-5 w-5" />
+                <UserSearch className="h-5 w-5 text-primary" />
                 Entrada Manual (sem QR Code)
               </Button>
 
