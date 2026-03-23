@@ -91,9 +91,15 @@ export function useWithdrawals() {
   }, []);
 
   const deleteAllWithdrawals = useCallback(async () => {
-    const { error } = await supabase.from('withdrawals').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    let query = supabase.from('withdrawals').delete();
+    if (currentUnit) {
+      query = query.eq('unit', currentUnit);
+    } else {
+      query = query.neq('id', '00000000-0000-0000-0000-000000000000');
+    }
+    const { error } = await query;
     if (error) throw error;
-  }, []);
+  }, [currentUnit]);
 
   const deleteByEmployeeId = useCallback(async (employeeId: string) => {
     const { error } = await supabase.from('withdrawals').delete().eq('employee_id', employeeId);
