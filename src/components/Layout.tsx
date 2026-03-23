@@ -8,7 +8,8 @@ import {
   LayoutDashboard,
   Lock,
   Shield,
-  MapPin
+  MapPin,
+  ExternalLink
 } from 'lucide-react';
 import logo from '@/assets/logo.png';
 import { cn } from '@/lib/utils';
