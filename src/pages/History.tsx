@@ -240,8 +240,31 @@ export default function History() {
           {filteredWithdrawals.length > 0 && <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2"><Download className="h-4 w-4" />Exportar filtrados</Button>}
         </motion.div>
 
+        {hasActiveFilters && (
+          <Alert variant="default" className="border-warning/40 bg-warning/5">
+            <AlertTriangle className="h-4 w-4 text-warning" />
+            <AlertDescription className="text-sm text-muted-foreground">
+              Filtros ativos — a exportação incluirá apenas os <strong>{filteredWithdrawals.length}</strong> registros filtrados, não o total.
+            </AlertDescription>
+          </Alert>
+        )}
+
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-          <WithdrawalTable withdrawals={filteredWithdrawals} onDelete={handleDeleteWithdrawal} showDelete />
+          {loading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span className="text-sm">Carregando retiradas...</span>
+              </div>
+            </div>
+          ) : (
+            <WithdrawalTable withdrawals={filteredWithdrawals} onDelete={handleDeleteWithdrawal} showDelete />
+          )}
         </motion.div>
       </div>
     </Layout>
