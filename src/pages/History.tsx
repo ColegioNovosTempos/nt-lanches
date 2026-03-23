@@ -22,7 +22,7 @@ import { MealType, Period } from '@/types';
 import { cn } from '@/lib/utils';
 
 export default function History() {
-  const { withdrawals, deleteWithdrawal, deleteAllWithdrawals } = useWithdrawals();
+  const { withdrawals, loading, deleteWithdrawal, deleteAllWithdrawals } = useWithdrawals();
   const { currentUnit } = useUnit();
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
   const [mealTypeFilter, setMealTypeFilter] = useState<MealType | 'all'>('all');
