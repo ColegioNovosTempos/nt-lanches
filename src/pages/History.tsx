@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { format, startOfDay, endOfDay, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { FileSpreadsheet, FileText, Calendar, Filter, Download, Trash2, Coffee, Cookie, UtensilsCrossed, Sun, Moon, UserSearch } from 'lucide-react';
+import { FileSpreadsheet, FileText, Calendar, Filter, Download, Trash2, Coffee, Cookie, UtensilsCrossed, Sun, Moon, UserSearch, AlertTriangle, Loader2 } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { WithdrawalTable } from '@/components/WithdrawalTable';
 import { Button } from '@/components/ui/button';
