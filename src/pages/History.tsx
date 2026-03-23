@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { format, startOfDay, endOfDay, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { FileSpreadsheet, FileText, Calendar, Filter, Download, Trash2, Coffee, Cookie, UtensilsCrossed, Sun, Moon, UserSearch } from 'lucide-react';
+import { FileSpreadsheet, FileText, Calendar, Filter, Download, Trash2, Coffee, Cookie, UtensilsCrossed, Sun, Moon, UserSearch, AlertTriangle, Loader2 } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { WithdrawalTable } from '@/components/WithdrawalTable';
 import { Button } from '@/components/ui/button';
@@ -20,9 +20,11 @@ import { useToast } from '@/hooks/use-toast';
 import { exportToPDF, exportToExcel } from '@/lib/exportUtils';
 import { MealType, Period } from '@/types';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export default function History() {
-  const { withdrawals, deleteWithdrawal, deleteAllWithdrawals } = useWithdrawals();
+  const { withdrawals, loading, deleteWithdrawal, deleteAllWithdrawals } = useWithdrawals();
   const { currentUnit } = useUnit();
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
   const [mealTypeFilter, setMealTypeFilter] = useState<MealType | 'all'>('all');
@@ -65,6 +67,8 @@ export default function History() {
   }, [withdrawals, dateRange, mealTypeFilter, periodFilter, departmentFilter, searchTerm, activeTab]);
 
   const manualCount = useMemo(() => withdrawals.filter(w => w.isManual).length, [withdrawals]);
+
+  const hasActiveFilters = searchTerm || dateRange.from || mealTypeFilter !== 'all' || periodFilter !== 'all' || departmentFilter !== 'all' || activeTab !== 'all';
 
   // Summary stats
   const stats = useMemo(() => ({
@@ -236,8 +240,31 @@ export default function History() {
           {filteredWithdrawals.length > 0 && <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2"><Download className="h-4 w-4" />Exportar filtrados</Button>}
         </motion.div>
 
+        {hasActiveFilters && (
+          <Alert variant="default" className="border-warning/40 bg-warning/5">
+            <AlertTriangle className="h-4 w-4 text-warning" />
+            <AlertDescription className="text-sm text-muted-foreground">
+              Filtros ativos — a exportação incluirá apenas os <strong>{filteredWithdrawals.length}</strong> registros filtrados, não o total.
+            </AlertDescription>
+          </Alert>
+        )}
+
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-          <WithdrawalTable withdrawals={filteredWithdrawals} onDelete={handleDeleteWithdrawal} showDelete />
+          {loading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span className="text-sm">Carregando retiradas...</span>
+              </div>
+            </div>
+          ) : (
+            <WithdrawalTable withdrawals={filteredWithdrawals} onDelete={handleDeleteWithdrawal} showDelete />
+          )}
         </motion.div>
       </div>
     </Layout>
