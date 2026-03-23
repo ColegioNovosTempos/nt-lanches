@@ -20,6 +20,8 @@ import { useToast } from '@/hooks/use-toast';
 import { exportToPDF, exportToExcel } from '@/lib/exportUtils';
 import { MealType, Period } from '@/types';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export default function History() {
   const { withdrawals, loading, deleteWithdrawal, deleteAllWithdrawals } = useWithdrawals();
