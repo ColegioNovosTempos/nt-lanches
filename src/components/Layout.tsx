@@ -8,7 +8,8 @@ import {
   LayoutDashboard,
   Lock,
   Shield,
-  MapPin
+  MapPin,
+  ExternalLink
 } from 'lucide-react';
 import logo from '@/assets/logo.png';
 import { cn } from '@/lib/utils';
@@ -118,6 +119,17 @@ export function Layout({ children }: LayoutProps) {
                 );
               })}
               
+              {/* Gerador QR - External */}
+              <a
+                href="https://geradordeqrcodeient.lovable.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+              >
+                <ExternalLink className="h-4 w-4" />
+                Gerador QR
+              </a>
+
               {/* Admin Button */}
               {isAdmin ? (
                 <Link
@@ -164,7 +176,7 @@ export function Layout({ children }: LayoutProps) {
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  'flex flex-col items-center gap-1 px-6 py-2 rounded-xl transition-all',
+                  'flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-all',
                   isActive 
                     ? 'text-primary bg-primary/10' 
                     : 'text-muted-foreground active:scale-95'
@@ -175,6 +187,15 @@ export function Layout({ children }: LayoutProps) {
               </Link>
             );
           })}
+          <a
+            href="https://geradordeqrcodeient.lovable.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-all text-muted-foreground active:scale-95"
+          >
+            <ExternalLink className="h-6 w-6" />
+            <span className="text-[10px] font-medium">Gerador QR</span>
+          </a>
         </div>
       </nav>
       
