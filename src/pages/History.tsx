@@ -68,6 +68,8 @@ export default function History() {
 
   const manualCount = useMemo(() => withdrawals.filter(w => w.isManual).length, [withdrawals]);
 
+  const hasActiveFilters = searchTerm || dateRange.from || mealTypeFilter !== 'all' || periodFilter !== 'all' || departmentFilter !== 'all' || activeTab !== 'all';
+
   // Summary stats
   const stats = useMemo(() => ({
     total: filteredWithdrawals.length,
