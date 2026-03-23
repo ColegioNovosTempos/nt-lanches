@@ -24,22 +24,37 @@ export function useWithdrawals() {
   const { currentUnit } = useUnit();
 
   const fetchWithdrawals = useCallback(async () => {
-    let query = supabase
-      .from('withdrawals')
-      .select('*, employees(department)')
-      .order('date', { ascending: false });
-    
-    if (currentUnit) {
-      query = query.eq('unit', currentUnit);
+    setLoading(true);
+    const PAGE_SIZE = 1000;
+    let allData: any[] = [];
+    let from = 0;
+    let hasMore = true;
+
+    while (hasMore) {
+      let query = supabase
+        .from('withdrawals')
+        .select('*, employees(department)')
+        .order('date', { ascending: false })
+        .range(from, from + PAGE_SIZE - 1);
+
+      if (currentUnit) {
+        query = query.eq('unit', currentUnit);
+      }
+
+      const { data, error } = await query;
+
+      if (error) {
+        console.error('Error fetching withdrawals:', error);
+        setLoading(false);
+        return;
+      }
+
+      allData = allData.concat(data || []);
+      hasMore = (data?.length ?? 0) === PAGE_SIZE;
+      from += PAGE_SIZE;
     }
-    
-    const { data, error } = await query;
-    
-    if (error) {
-      console.error('Error fetching withdrawals:', error);
-      return;
-    }
-    setWithdrawals((data || []).map(mapDbToWithdrawal));
+
+    setWithdrawals(allData.map(mapDbToWithdrawal));
     setLoading(false);
   }, [currentUnit]);
 
