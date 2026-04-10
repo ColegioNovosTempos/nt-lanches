@@ -72,17 +72,44 @@ export function useWithdrawals() {
   }, [fetchWithdrawals]);
 
   const addWithdrawal = useCallback(async (w: Omit<Withdrawal, 'id'>) => {
+    const unit = w.unit || currentUnit || 'Betim';
+    const dateStr = w.date instanceof Date ? w.date.toISOString() : w.date;
+
+    // Server-side check: already has withdrawal in this period/day?
+    const dateOnly = (w.date instanceof Date ? w.date : new Date(w.date)).toISOString().slice(0, 10);
+    const { data: existing } = await supabase
+      .from('withdrawals')
+      .select('id')
+      .eq('employee_id', w.employeeId)
+      .eq('unit', unit)
+      .eq('period', w.period)
+      .gte('date', `${dateOnly}T00:00:00`)
+      .lt('date', `${dateOnly}T23:59:59`)
+      .limit(1);
+
+    if (existing && existing.length > 0) {
+      console.log('[addWithdrawal] Duplicate blocked for', w.employeeName, w.period, dateOnly);
+      return; // silently skip duplicate
+    }
+
     const { error } = await supabase.from('withdrawals').insert({
       employee_id: w.employeeId,
       employee_name: w.employeeName,
       employee_registration: w.employeeRegistration,
       meal_type: w.mealType,
       period: w.period,
-      date: w.date instanceof Date ? w.date.toISOString() : w.date,
+      date: dateStr,
       is_manual: w.isManual || false,
-      unit: w.unit || currentUnit || 'Betim',
+      unit,
     });
-    if (error) throw error;
+    if (error) {
+      // If unique index violation, treat as duplicate — not an error
+      if (error.code === '23505') {
+        console.log('[addWithdrawal] Unique constraint blocked duplicate for', w.employeeName);
+        return;
+      }
+      throw error;
+    }
   }, [currentUnit]);
 
   const deleteWithdrawal = useCallback(async (id: string) => {

@@ -189,9 +189,17 @@ export default function Scanner() {
     }
   }, [employees, validateWithdrawal]);
 
+  const isSubmittingRef = useRef(false);
+
   const handleConfirmWithdrawal = async () => {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+
     const livePeriod = getCurrentPeriod(settings);
-    if (!scannedEmployee || !selectedMealType || !livePeriod) return;
+    if (!scannedEmployee || !selectedMealType || !livePeriod) {
+      isSubmittingRef.current = false;
+      return;
+    }
 
     try {
       await addWithdrawal({
@@ -218,11 +226,14 @@ export default function Scanner() {
         description: 'Não foi possível salvar a retirada. Tente novamente.',
         variant: 'destructive',
       });
+    } finally {
+      isSubmittingRef.current = false;
     }
   };
 
   const handleReset = () => {
     isProcessingRef.current = false;
+    isSubmittingRef.current = false;
     setStep('scanning');
     setScannedEmployee(null);
     setSelectedMealType(null);
