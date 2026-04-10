@@ -226,11 +226,14 @@ export default function Scanner() {
         description: 'Não foi possível salvar a retirada. Tente novamente.',
         variant: 'destructive',
       });
+    } finally {
+      isSubmittingRef.current = false;
     }
   };
 
   const handleReset = () => {
     isProcessingRef.current = false;
+    isSubmittingRef.current = false;
     setStep('scanning');
     setScannedEmployee(null);
     setSelectedMealType(null);
