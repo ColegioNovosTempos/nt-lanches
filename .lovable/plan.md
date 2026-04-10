@@ -1,35 +1,33 @@
 
 
-## Plano: Garantir que o Histórico funcione perfeitamente
+## Plano: Corrigir duplicidades em Contagem e desbloquear tarde
 
-### Problemas identificados
+### Problema
 
-1. **Limite de 1000 registros do Supabase** — A query em `useWithdrawals` não define `.range()`, então o Supabase retorna no maximo 1000 linhas. Se houver mais de 1000 retiradas, dados serao perdidos silenciosamente.
+O scanner está registrando múltiplas retiradas no mesmo período para o mesmo funcionário. Exemplo: Alysson Lamartine tem 3 registros idênticos às 10:49 da manhã, Welton Rocha tem 38 duplicados. Isso acontece porque:
 
-2. **Sem indicador de loading** — A pagina History nao usa o `loading` retornado pelo hook. O usuario ve uma tabela vazia sem saber se ainda esta carregando.
+1. O QR code é escaneado múltiplas vezes rapidamente antes do estado `withdrawals` atualizar via realtime
+2. O `isProcessingRef` só protege contra scans duplicados na UI, mas o `addWithdrawal` não tem proteção contra inserções duplicadas
+3. Com 3 retiradas de manhã, o limite diário (2) é atingido e a tarde fica bloqueada
 
-3. **deleteAllWithdrawals nao filtra por unidade** — Apaga TODAS as retiradas de TODAS as unidades, mesmo que o usuario esteja vendo apenas Betim ou Contagem.
+### Correções
 
-4. **Exportacao usa dados filtrados mas sem indicacao clara** — Funciona, mas pode confundir se o usuario exporta com filtros ativos sem perceber.
+**1. Proteção no banco de dados — índice único parcial**
+- Criar um índice único em `(employee_id, unit, period, date::date)` que impede inserções duplicadas no mesmo período/dia
+- Isso é a proteção definitiva, independente do frontend
 
-### Correcoes planejadas
+**2. Proteção no frontend — validar antes de inserir**
+- Em `handleConfirmWithdrawal` (Scanner.tsx), fazer uma query direta ao Supabase antes de inserir para verificar se já existe retirada naquele período/dia
+- Não depender do estado local `withdrawals` que pode estar desatualizado
 
-**1. useWithdrawals.ts — Buscar todos os registros (paginacao automatica)**
-- Implementar loop que busca em blocos de 1000 usando `.range(from, to)` ate nao haver mais dados
-- Garante que TODOS os registros sejam carregados independente da quantidade
+**3. Limpeza dos dados duplicados existentes**
+- Executar SQL para remover os registros duplicados, mantendo apenas o primeiro de cada grupo (employee_id + period + date)
 
-**2. useWithdrawals.ts — deleteAllWithdrawals filtrando por unidade**
-- Adicionar `.eq('unit', currentUnit)` ao delete para apagar apenas da unidade selecionada
-- Protege dados da outra unidade
-
-**3. History.tsx — Adicionar estado de loading**
-- Usar o `loading` do hook para mostrar um skeleton/spinner enquanto os dados carregam
-- Evita que o usuario veja "nenhuma retirada" enquanto os dados ainda estao sendo buscados
-
-**4. History.tsx — Indicar filtros ativos na exportacao**
-- Mostrar aviso quando exportando com filtros ativos para que o usuario saiba que nao esta exportando tudo
+**4. Debounce no scanner**
+- Adicionar proteção extra no `handleConfirmWithdrawal` com flag que impede clique duplo no botão de confirmar
 
 ### Arquivos editados
-- `src/hooks/useWithdrawals.ts` — paginacao e delete por unidade
-- `src/pages/History.tsx` — loading state e aviso de filtros na exportacao
+- **Migration SQL** — índice único + limpeza de duplicados
+- `src/pages/Scanner.tsx` — validação server-side antes de inserir + debounce no confirm
+- `src/hooks/useWithdrawals.ts` — `addWithdrawal` com verificação prévia
 
