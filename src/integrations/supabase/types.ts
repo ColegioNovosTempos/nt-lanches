@@ -162,7 +162,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      withdrawal_date: { Args: { ts: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never
