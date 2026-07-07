@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Coffee, Cookie, UtensilsCrossed, Trash2, Sun, Moon, UserSearch } from 'lucide-react';
@@ -81,18 +80,15 @@ export function WithdrawalTable({ withdrawals, onDelete, showDelete = false }: W
           </TableRow>
         </TableHeader>
         <TableBody>
-          {withdrawals.map((withdrawal, index) => {
+          {withdrawals.map((withdrawal) => {
             const config = mealTypeConfig[withdrawal.mealType];
             const Icon = config.icon;
             const pConfig = periodConfig[withdrawal.period];
             const PIcon = pConfig?.icon || Sun;
             
             return (
-              <motion.tr
+              <TableRow
                 key={withdrawal.id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.05 }}
                 className="hover:bg-muted/30 transition-colors"
               >
                 <TableCell className="font-medium">
@@ -142,7 +138,7 @@ export function WithdrawalTable({ withdrawals, onDelete, showDelete = false }: W
                     </Button>
                   </TableCell>
                 )}
-              </motion.tr>
+              </TableRow>
             );
           })}
         </TableBody>
