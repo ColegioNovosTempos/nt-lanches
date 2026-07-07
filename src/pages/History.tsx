@@ -24,7 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export default function History() {
-  const { withdrawals, loading, deleteWithdrawal, deleteAllWithdrawals } = useWithdrawals();
+  const { withdrawals, loading, deleteWithdrawal, deleteAllWithdrawals, fetchWithdrawalsForExport } = useWithdrawals();
   const { currentUnit } = useUnit();
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
   const [mealTypeFilter, setMealTypeFilter] = useState<MealType | 'all'>('all');
@@ -80,16 +80,38 @@ export default function History() {
     afternoon: filteredWithdrawals.filter(w => w.period === 'afternoon').length,
   }), [filteredWithdrawals]);
 
-  const handleExportPDF = () => {
-    if (filteredWithdrawals.length === 0) { toast({ title: 'Nenhum dado para exportar', variant: 'destructive' }); return; }
-    exportToPDF(filteredWithdrawals, 'Relatório de Retiradas', currentUnit || undefined);
-    toast({ title: 'PDF gerado!' });
+  const buildExportFilters = () => ({
+    dateFrom: dateRange.from,
+    dateTo: dateRange.to,
+    mealType: mealTypeFilter,
+    period: periodFilter,
+    isManual: activeTab === 'manual' ? true : activeTab === 'regular' ? false : ('all' as const),
+    department: departmentFilter,
+    search: searchTerm,
+  });
+
+  const handleExportPDF = async () => {
+    try {
+      toast({ title: 'Preparando relatório...', description: 'Buscando todos os registros do banco.' });
+      const data = await fetchWithdrawalsForExport(buildExportFilters());
+      if (data.length === 0) { toast({ title: 'Nenhum dado para exportar', variant: 'destructive' }); return; }
+      exportToPDF(data, 'Relatório de Retiradas', currentUnit || undefined);
+      toast({ title: `PDF gerado! (${data.length} registros)` });
+    } catch (e: any) {
+      toast({ title: 'Erro ao gerar PDF', description: e?.message, variant: 'destructive' });
+    }
   };
 
-  const handleExportExcel = () => {
-    if (filteredWithdrawals.length === 0) { toast({ title: 'Nenhum dado para exportar', variant: 'destructive' }); return; }
-    exportToExcel(filteredWithdrawals, 'retiradas', currentUnit || undefined);
-    toast({ title: 'Excel gerado!' });
+  const handleExportExcel = async () => {
+    try {
+      toast({ title: 'Preparando relatório...', description: 'Buscando todos os registros do banco.' });
+      const data = await fetchWithdrawalsForExport(buildExportFilters());
+      if (data.length === 0) { toast({ title: 'Nenhum dado para exportar', variant: 'destructive' }); return; }
+      exportToExcel(data, 'retiradas', currentUnit || undefined);
+      toast({ title: `Excel gerado! (${data.length} registros)` });
+    } catch (e: any) {
+      toast({ title: 'Erro ao gerar Excel', description: e?.message, variant: 'destructive' });
+    }
   };
 
   const handleDeleteWithdrawal = async (id: string) => {

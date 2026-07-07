@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Withdrawal, MealType, Period } from '@/types';
 import { useUnit } from '@/contexts/UnitContext';
@@ -22,40 +22,60 @@ export function useWithdrawals() {
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [loading, setLoading] = useState(true);
   const { currentUnit } = useUnit();
+  const isFetchingRef = useRef(false);
+  const pendingRefetchRef = useRef(false);
 
   const fetchWithdrawals = useCallback(async () => {
-    setLoading(true);
-    const PAGE_SIZE = 1000;
-    let allData: any[] = [];
-    let from = 0;
-    let hasMore = true;
-
-    while (hasMore) {
-      let query = supabase
-        .from('withdrawals')
-        .select('*, employees(department)')
-        .order('date', { ascending: false })
-        .range(from, from + PAGE_SIZE - 1);
-
-      if (currentUnit) {
-        query = query.eq('unit', currentUnit);
-      }
-
-      const { data, error } = await query;
-
-      if (error) {
-        console.error('Error fetching withdrawals:', error);
-        setLoading(false);
-        return;
-      }
-
-      allData = allData.concat(data || []);
-      hasMore = (data?.length ?? 0) === PAGE_SIZE;
-      from += PAGE_SIZE;
+    if (isFetchingRef.current) {
+      pendingRefetchRef.current = true;
+      return;
     }
+    isFetchingRef.current = true;
+    setLoading(true);
 
-    setWithdrawals(allData.map(mapDbToWithdrawal));
-    setLoading(false);
+    try {
+      do {
+        pendingRefetchRef.current = false;
+        const PAGE_SIZE = 1000;
+        let allData: any[] = [];
+        let from = 0;
+        let hasMore = true;
+        let failed = false;
+
+        while (hasMore) {
+          let query = supabase
+            .from('withdrawals')
+            .select('*, employees(department)')
+            .order('date', { ascending: false })
+            .order('id', { ascending: false })
+            .range(from, from + PAGE_SIZE - 1);
+
+          if (currentUnit) {
+            query = query.eq('unit', currentUnit);
+          }
+
+          const { data, error } = await query;
+
+          if (error) {
+            console.error('Error fetching withdrawals (page', from, '):', error);
+            failed = true;
+            break;
+          }
+
+          allData = allData.concat(data || []);
+          hasMore = (data?.length ?? 0) === PAGE_SIZE;
+          from += PAGE_SIZE;
+        }
+
+        // Only commit state if the full fetch succeeded — never overwrite with partial data.
+        if (!failed) {
+          setWithdrawals(allData.map(mapDbToWithdrawal));
+        }
+      } while (pendingRefetchRef.current);
+    } finally {
+      isFetchingRef.current = false;
+      setLoading(false);
+    }
   }, [currentUnit]);
 
   useEffect(() => {
@@ -133,5 +153,63 @@ export function useWithdrawals() {
     if (error) throw error;
   }, []);
 
-  return { withdrawals, loading, addWithdrawal, deleteWithdrawal, deleteAllWithdrawals, deleteByEmployeeId, refetch: fetchWithdrawals };
+  const fetchWithdrawalsForExport = useCallback(async (filters: {
+    dateFrom?: Date;
+    dateTo?: Date;
+    mealType?: MealType | 'all';
+    period?: Period | 'all';
+    isManual?: boolean | 'all';
+    department?: string | 'all';
+    search?: string;
+  }): Promise<Withdrawal[]> => {
+    const PAGE_SIZE = 1000;
+    let allData: any[] = [];
+    let from = 0;
+    let hasMore = true;
+
+    while (hasMore) {
+      let query = supabase
+        .from('withdrawals')
+        .select('*, employees(department)')
+        .order('date', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, from + PAGE_SIZE - 1);
+
+      if (currentUnit) query = query.eq('unit', currentUnit);
+      if (filters.dateFrom) {
+        const start = new Date(filters.dateFrom);
+        start.setHours(0, 0, 0, 0);
+        query = query.gte('date', start.toISOString());
+      }
+      if (filters.dateTo) {
+        const end = new Date(filters.dateTo);
+        end.setHours(23, 59, 59, 999);
+        query = query.lte('date', end.toISOString());
+      }
+      if (filters.mealType && filters.mealType !== 'all') query = query.eq('meal_type', filters.mealType);
+      if (filters.period && filters.period !== 'all') query = query.eq('period', filters.period);
+      if (filters.isManual === true) query = query.eq('is_manual', true);
+      else if (filters.isManual === false) query = query.eq('is_manual', false);
+      if (filters.search) {
+        const s = filters.search.replace(/[,%]/g, ' ').trim();
+        if (s) query = query.or(`employee_name.ilike.%${s}%,employee_registration.ilike.%${s}%`);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      allData = allData.concat(data || []);
+      hasMore = (data?.length ?? 0) === PAGE_SIZE;
+      from += PAGE_SIZE;
+    }
+
+    let mapped = allData.map(mapDbToWithdrawal);
+    // Department is on the joined table — filter client-side after fetching.
+    if (filters.department && filters.department !== 'all') {
+      mapped = mapped.filter(w => (w.employeeDepartment || 'Sem departamento') === filters.department);
+    }
+    return mapped;
+  }, [currentUnit]);
+
+  return { withdrawals, loading, addWithdrawal, deleteWithdrawal, deleteAllWithdrawals, deleteByEmployeeId, refetch: fetchWithdrawals, fetchWithdrawalsForExport };
 }
