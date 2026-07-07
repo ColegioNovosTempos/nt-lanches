@@ -24,7 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export default function History() {
-  const { withdrawals, loading, deleteWithdrawal, deleteAllWithdrawals } = useWithdrawals();
+  const { withdrawals, loading, deleteWithdrawal, deleteAllWithdrawals, fetchWithdrawalsForExport } = useWithdrawals();
   const { currentUnit } = useUnit();
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
   const [mealTypeFilter, setMealTypeFilter] = useState<MealType | 'all'>('all');
