@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Withdrawal, MealType, Period } from '@/types';
 import { useUnit } from '@/contexts/UnitContext';
@@ -22,40 +22,60 @@ export function useWithdrawals() {
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [loading, setLoading] = useState(true);
   const { currentUnit } = useUnit();
+  const isFetchingRef = useRef(false);
+  const pendingRefetchRef = useRef(false);
 
   const fetchWithdrawals = useCallback(async () => {
-    setLoading(true);
-    const PAGE_SIZE = 1000;
-    let allData: any[] = [];
-    let from = 0;
-    let hasMore = true;
-
-    while (hasMore) {
-      let query = supabase
-        .from('withdrawals')
-        .select('*, employees(department)')
-        .order('date', { ascending: false })
-        .range(from, from + PAGE_SIZE - 1);
-
-      if (currentUnit) {
-        query = query.eq('unit', currentUnit);
-      }
-
-      const { data, error } = await query;
-
-      if (error) {
-        console.error('Error fetching withdrawals:', error);
-        setLoading(false);
-        return;
-      }
-
-      allData = allData.concat(data || []);
-      hasMore = (data?.length ?? 0) === PAGE_SIZE;
-      from += PAGE_SIZE;
+    if (isFetchingRef.current) {
+      pendingRefetchRef.current = true;
+      return;
     }
+    isFetchingRef.current = true;
+    setLoading(true);
 
-    setWithdrawals(allData.map(mapDbToWithdrawal));
-    setLoading(false);
+    try {
+      do {
+        pendingRefetchRef.current = false;
+        const PAGE_SIZE = 1000;
+        let allData: any[] = [];
+        let from = 0;
+        let hasMore = true;
+        let failed = false;
+
+        while (hasMore) {
+          let query = supabase
+            .from('withdrawals')
+            .select('*, employees(department)')
+            .order('date', { ascending: false })
+            .order('id', { ascending: false })
+            .range(from, from + PAGE_SIZE - 1);
+
+          if (currentUnit) {
+            query = query.eq('unit', currentUnit);
+          }
+
+          const { data, error } = await query;
+
+          if (error) {
+            console.error('Error fetching withdrawals (page', from, '):', error);
+            failed = true;
+            break;
+          }
+
+          allData = allData.concat(data || []);
+          hasMore = (data?.length ?? 0) === PAGE_SIZE;
+          from += PAGE_SIZE;
+        }
+
+        // Only commit state if the full fetch succeeded — never overwrite with partial data.
+        if (!failed) {
+          setWithdrawals(allData.map(mapDbToWithdrawal));
+        }
+      } while (pendingRefetchRef.current);
+    } finally {
+      isFetchingRef.current = false;
+      setLoading(false);
+    }
   }, [currentUnit]);
 
   useEffect(() => {
