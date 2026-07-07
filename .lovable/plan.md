@@ -1,33 +1,31 @@
 
+## Problema
 
-## Plano: Corrigir duplicidades em Contagem e desbloquear tarde
+Ao exportar o relatório de junho de Contagem, só aparecem registros a partir do dia 17 — mas o banco tem os 20 dias úteis completos (verificado: 1.548 retiradas em junho/Contagem, distribuídas de 01/06 a 30/06).
 
-### Problema
+### Causa raiz
 
-O scanner está registrando múltiplas retiradas no mesmo período para o mesmo funcionário. Exemplo: Alysson Lamartine tem 3 registros idênticos às 10:49 da manhã, Welton Rocha tem 38 duplicados. Isso acontece porque:
+O `useWithdrawals` carrega **todos os 5.816 registros de Contagem** em memória, paginando de 1.000 em 1.000, e o `History.tsx` filtra em memória. Dois problemas nesse fluxo:
 
-1. O QR code é escaneado múltiplas vezes rapidamente antes do estado `withdrawals` atualizar via realtime
-2. O `isProcessingRef` só protege contra scans duplicados na UI, mas o `addWithdrawal` não tem proteção contra inserções duplicadas
-3. Com 3 retiradas de manhã, o limite diário (2) é atingido e a tarde fica bloqueada
+1. **Ordenação instável na paginação** — `range()` + `order('date', desc)` sem desempate por `id`. Como existem múltiplas retiradas no mesmo instante, o Postgres pode reordenar entre requisições, fazendo com que linhas na fronteira das páginas sejam **puladas ou duplicadas**. Isso explica exatamente o sintoma: os registros mais antigos (páginas 5–6) são os que somem.
+2. **Realtime dispara refetch no meio de outro refetch** — se o canal recebe um evento durante a paginação, um segundo `fetchWithdrawals` roda em paralelo, e o `setWithdrawals` do que terminar por último sobrescreve o outro (podendo ser um fetch incompleto).
 
-### Correções
+## Correções
 
-**1. Proteção no banco de dados — índice único parcial**
-- Criar um índice único em `(employee_id, unit, period, date::date)` que impede inserções duplicadas no mesmo período/dia
-- Isso é a proteção definitiva, independente do frontend
+**1. `src/hooks/useWithdrawals.ts` — paginação estável + refetch serializado**
+- Adicionar segundo critério de ordenação (`id`) para tornar a paginação determinística: `.order('date', { ascending: false }).order('id', { ascending: false })`.
+- Usar uma `ref` (`isFetchingRef` + `pendingRefetchRef`) para evitar refetchs concorrentes: se um refetch chegar via realtime enquanto outro roda, marca "pendente" e roda ao terminar — assim `setWithdrawals` nunca é chamado com dados parciais de uma corrida perdida.
+- Se algum `range()` retornar erro, **abortar sem chamar `setWithdrawals`** (hoje faz `setLoading(false)` e mantém o estado antigo, mas se o erro for na página 1 zeraria — proteger explicitamente).
 
-**2. Proteção no frontend — validar antes de inserir**
-- Em `handleConfirmWithdrawal` (Scanner.tsx), fazer uma query direta ao Supabase antes de inserir para verificar se já existe retirada naquele período/dia
-- Não depender do estado local `withdrawals` que pode estar desatualizado
+**2. `src/pages/History.tsx` — exportação busca dados frescos do servidor**
+- Nos handlers `handleExportPDF` / `handleExportExcel`, em vez de exportar `filteredWithdrawals` (dependente do estado local), fazer uma query direta ao Supabase aplicando os mesmos filtros server-side (`unit`, `date >= from`, `date <= to`, `meal_type`, `period`, `is_manual`, busca por nome/matrícula, departamento via join).
+- Paginar essa query também com o desempate por `id` até esgotar.
+- Mostrar um toast "Preparando relatório..." enquanto busca, e só então gerar o PDF/Excel.
+- Isso garante que o relatório sempre reflete **100% dos dados do banco** dentro do filtro, independente do que já está carregado em tela.
 
-**3. Limpeza dos dados duplicados existentes**
-- Executar SQL para remover os registros duplicados, mantendo apenas o primeiro de cada grupo (employee_id + period + date)
-
-**4. Debounce no scanner**
-- Adicionar proteção extra no `handleConfirmWithdrawal` com flag que impede clique duplo no botão de confirmar
+**3. Validação**
+- Após a mudança, exportar junho/Contagem e conferir se aparecem os 1.548 registros de 01/06 a 30/06.
 
 ### Arquivos editados
-- **Migration SQL** — índice único + limpeza de duplicados
-- `src/pages/Scanner.tsx` — validação server-side antes de inserir + debounce no confirm
-- `src/hooks/useWithdrawals.ts` — `addWithdrawal` com verificação prévia
-
+- `src/hooks/useWithdrawals.ts`
+- `src/pages/History.tsx`
