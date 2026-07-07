@@ -1,31 +1,32 @@
+## Plano: destravar o sistema e deixar o histórico leve
 
-## Problema
+### Problema provável
+A tela de Histórico está carregando milhares de registros e renderizando todos de uma vez na tabela. Além disso, cada linha tem animação individual com delay progressivo (`index * 0.05`). Com 5.000+ linhas, isso gera centenas de segundos de animações agendadas e deixa o navegador sem resposta, impedindo clicar ou digitar.
 
-Ao exportar o relatório de junho de Contagem, só aparecem registros a partir do dia 17 — mas o banco tem os 20 dias úteis completos (verificado: 1.548 retiradas em junho/Contagem, distribuídas de 01/06 a 30/06).
+### Correções
 
-### Causa raiz
+1. **Limitar renderização da tabela**
+   - Mostrar somente um lote inicial de registros na tela, por exemplo 100.
+   - Adicionar botão **Carregar mais** para exibir mais registros sob demanda.
+   - Manter os totais e a exportação usando todos os dados filtrados, sem perder nenhum registro.
 
-O `useWithdrawals` carrega **todos os 5.816 registros de Contagem** em memória, paginando de 1.000 em 1.000, e o `History.tsx` filtra em memória. Dois problemas nesse fluxo:
+2. **Remover animação por linha da tabela**
+   - Trocar `motion.tr` por linha normal da tabela.
+   - Remover o `delay` por índice, que é o principal causador do congelamento com muitos registros.
 
-1. **Ordenação instável na paginação** — `range()` + `order('date', desc)` sem desempate por `id`. Como existem múltiplas retiradas no mesmo instante, o Postgres pode reordenar entre requisições, fazendo com que linhas na fronteira das páginas sejam **puladas ou duplicadas**. Isso explica exatamente o sintoma: os registros mais antigos (páginas 5–6) são os que somem.
-2. **Realtime dispara refetch no meio de outro refetch** — se o canal recebe um evento durante a paginação, um segundo `fetchWithdrawals` roda em paralelo, e o `setWithdrawals` do que terminar por último sobrescreve o outro (podendo ser um fetch incompleto).
+3. **Otimizar filtros do Histórico**
+   - Evitar reprocessamento pesado a cada tecla quando há muitos registros.
+   - Resetar a paginação visual para o início quando filtros mudarem.
 
-## Correções
+4. **Proteger exportação**
+   - Manter a exportação buscando direto do Supabase, como foi ajustado antes, para garantir que o relatório de junho/Contagem saia completo.
+   - Mostrar estado de carregamento nos botões de exportação para evitar cliques repetidos.
 
-**1. `src/hooks/useWithdrawals.ts` — paginação estável + refetch serializado**
-- Adicionar segundo critério de ordenação (`id`) para tornar a paginação determinística: `.order('date', { ascending: false }).order('id', { ascending: false })`.
-- Usar uma `ref` (`isFetchingRef` + `pendingRefetchRef`) para evitar refetchs concorrentes: se um refetch chegar via realtime enquanto outro roda, marca "pendente" e roda ao terminar — assim `setWithdrawals` nunca é chamado com dados parciais de uma corrida perdida.
-- Se algum `range()` retornar erro, **abortar sem chamar `setWithdrawals`** (hoje faz `setLoading(false)` e mantém o estado antigo, mas se o erro for na página 1 zeraria — proteger explicitamente).
-
-**2. `src/pages/History.tsx` — exportação busca dados frescos do servidor**
-- Nos handlers `handleExportPDF` / `handleExportExcel`, em vez de exportar `filteredWithdrawals` (dependente do estado local), fazer uma query direta ao Supabase aplicando os mesmos filtros server-side (`unit`, `date >= from`, `date <= to`, `meal_type`, `period`, `is_manual`, busca por nome/matrícula, departamento via join).
-- Paginar essa query também com o desempate por `id` até esgotar.
-- Mostrar um toast "Preparando relatório..." enquanto busca, e só então gerar o PDF/Excel.
-- Isso garante que o relatório sempre reflete **100% dos dados do banco** dentro do filtro, independente do que já está carregado em tela.
-
-**3. Validação**
-- Após a mudança, exportar junho/Contagem e conferir se aparecem os 1.548 registros de 01/06 a 30/06.
-
-### Arquivos editados
-- `src/hooks/useWithdrawals.ts`
+### Arquivos a alterar
 - `src/pages/History.tsx`
+- `src/components/WithdrawalTable.tsx`
+
+### Resultado esperado
+- A tela volta a responder a cliques e digitação.
+- O Histórico não trava mesmo com milhares de retiradas.
+- O relatório continua exportando todos os dados filtrados do banco, incluindo o mês 6 de Contagem completo.

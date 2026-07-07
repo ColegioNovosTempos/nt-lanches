@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState, useDeferredValue } from 'react';
 import { motion } from 'framer-motion';
 import { format, startOfDay, endOfDay, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -32,7 +32,12 @@ export default function History() {
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState<string>('all');
+  const [visibleCount, setVisibleCount] = useState(100);
+  const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
+  const deferredSearchTerm = useDeferredValue(searchTerm);
   const { toast } = useToast();
+
+  const TABLE_BATCH_SIZE = 100;
 
   // Get unique departments
   const departments = useMemo(() => {
@@ -57,14 +62,23 @@ export default function History() {
           const dept = w.employeeDepartment || 'Sem departamento';
           if (dept !== departmentFilter) return false;
         }
-        if (searchTerm) {
-          const search = searchTerm.toLowerCase();
+        if (deferredSearchTerm) {
+          const search = deferredSearchTerm.toLowerCase();
           return w.employeeName.toLowerCase().includes(search) || w.employeeRegistration.toLowerCase().includes(search);
         }
         return true;
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [withdrawals, dateRange, mealTypeFilter, periodFilter, departmentFilter, searchTerm, activeTab]);
+  }, [withdrawals, dateRange, mealTypeFilter, periodFilter, departmentFilter, deferredSearchTerm, activeTab]);
+
+  const visibleWithdrawals = useMemo(
+    () => filteredWithdrawals.slice(0, visibleCount),
+    [filteredWithdrawals, visibleCount]
+  );
+
+  useEffect(() => {
+    setVisibleCount(TABLE_BATCH_SIZE);
+  }, [dateRange, mealTypeFilter, periodFilter, departmentFilter, deferredSearchTerm, activeTab, currentUnit]);
 
   const manualCount = useMemo(() => withdrawals.filter(w => w.isManual).length, [withdrawals]);
 
@@ -91,7 +105,9 @@ export default function History() {
   });
 
   const handleExportPDF = async () => {
+    if (exporting) return;
     try {
+      setExporting('pdf');
       toast({ title: 'Preparando relatório...', description: 'Buscando todos os registros do banco.' });
       const data = await fetchWithdrawalsForExport(buildExportFilters());
       if (data.length === 0) { toast({ title: 'Nenhum dado para exportar', variant: 'destructive' }); return; }
@@ -99,11 +115,15 @@ export default function History() {
       toast({ title: `PDF gerado! (${data.length} registros)` });
     } catch (e: any) {
       toast({ title: 'Erro ao gerar PDF', description: e?.message, variant: 'destructive' });
+    } finally {
+      setExporting(null);
     }
   };
 
   const handleExportExcel = async () => {
+    if (exporting) return;
     try {
+      setExporting('excel');
       toast({ title: 'Preparando relatório...', description: 'Buscando todos os registros do banco.' });
       const data = await fetchWithdrawalsForExport(buildExportFilters());
       if (data.length === 0) { toast({ title: 'Nenhum dado para exportar', variant: 'destructive' }); return; }
@@ -111,6 +131,8 @@ export default function History() {
       toast({ title: `Excel gerado! (${data.length} registros)` });
     } catch (e: any) {
       toast({ title: 'Erro ao gerar Excel', description: e?.message, variant: 'destructive' });
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -142,8 +164,14 @@ export default function History() {
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="text-muted-foreground">Visualize e exporte os registros de retiradas</motion.p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={handleExportExcel} className="gap-2"><FileSpreadsheet className="h-4 w-4" />Excel</Button>
-            <Button variant="outline" onClick={handleExportPDF} className="gap-2"><FileText className="h-4 w-4" />PDF</Button>
+            <Button variant="outline" onClick={handleExportExcel} disabled={!!exporting} className="gap-2">
+              {exporting === 'excel' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+              Excel
+            </Button>
+            <Button variant="outline" onClick={handleExportPDF} disabled={!!exporting} className="gap-2">
+              {exporting === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
+              PDF
+            </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild><Button variant="destructive" size="icon"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
               <AlertDialogContent>
@@ -256,10 +284,10 @@ export default function History() {
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="flex items-center justify-between p-4 rounded-xl bg-secondary/50 border border-border">
           <div className="flex items-center gap-3">
-            <p className="text-sm text-muted-foreground">Mostrando <span className="font-semibold text-foreground">{filteredWithdrawals.length}</span> de <span className="font-semibold text-foreground">{withdrawals.length}</span> retiradas</p>
+             <p className="text-sm text-muted-foreground">Mostrando <span className="font-semibold text-foreground">{visibleWithdrawals.length}</span> de <span className="font-semibold text-foreground">{filteredWithdrawals.length}</span> filtradas (<span className="font-semibold text-foreground">{withdrawals.length}</span> no total)</p>
             <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1 text-xs"><Filter className="h-3 w-3" />Limpar</Button>
           </div>
-          {filteredWithdrawals.length > 0 && <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2"><Download className="h-4 w-4" />Exportar filtrados</Button>}
+           {filteredWithdrawals.length > 0 && <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={!!exporting} className="gap-2"><Download className="h-4 w-4" />Exportar filtrados</Button>}
         </motion.div>
 
         {hasActiveFilters && (
@@ -285,7 +313,20 @@ export default function History() {
               </div>
             </div>
           ) : (
-            <WithdrawalTable withdrawals={filteredWithdrawals} onDelete={handleDeleteWithdrawal} showDelete />
+            <div className="space-y-4">
+              <WithdrawalTable withdrawals={visibleWithdrawals} onDelete={handleDeleteWithdrawal} showDelete />
+              {visibleWithdrawals.length < filteredWithdrawals.length && (
+                <div className="flex justify-center">
+                  <Button
+                    variant="outline"
+                    onClick={() => setVisibleCount((count) => count + TABLE_BATCH_SIZE)}
+                    className="min-w-[180px]"
+                  >
+                    Carregar mais
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
         </motion.div>
       </div>
