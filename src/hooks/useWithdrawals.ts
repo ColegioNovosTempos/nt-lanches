@@ -91,25 +91,29 @@ export function useWithdrawals() {
     return () => { supabase.removeChannel(channel); };
   }, [fetchWithdrawals]);
 
-  const addWithdrawal = useCallback(async (w: Omit<Withdrawal, 'id'>) => {
+  const addWithdrawal = useCallback(async (w: Omit<Withdrawal, 'id'>): Promise<'created' | 'duplicate'> => {
     const unit = w.unit || currentUnit || 'Betim';
     const dateStr = w.date instanceof Date ? w.date.toISOString() : w.date;
 
     // Server-side check: already has withdrawal in this period/day?
-    const dateOnly = (w.date instanceof Date ? w.date : new Date(w.date)).toISOString().slice(0, 10);
+    const withdrawalDate = w.date instanceof Date ? w.date : new Date(w.date);
+    const localDayStart = new Date(withdrawalDate);
+    localDayStart.setHours(0, 0, 0, 0);
+    const localDayEnd = new Date(localDayStart);
+    localDayEnd.setDate(localDayEnd.getDate() + 1);
     const { data: existing } = await supabase
       .from('withdrawals')
       .select('id')
       .eq('employee_id', w.employeeId)
       .eq('unit', unit)
       .eq('period', w.period)
-      .gte('date', `${dateOnly}T00:00:00`)
-      .lt('date', `${dateOnly}T23:59:59`)
+      .gte('date', localDayStart.toISOString())
+      .lt('date', localDayEnd.toISOString())
       .limit(1);
 
     if (existing && existing.length > 0) {
-      console.log('[addWithdrawal] Duplicate blocked for', w.employeeName, w.period, dateOnly);
-      return; // silently skip duplicate
+      await fetchWithdrawals();
+      return 'duplicate';
     }
 
     const { error } = await supabase.from('withdrawals').insert({
@@ -125,12 +129,14 @@ export function useWithdrawals() {
     if (error) {
       // If unique index violation, treat as duplicate — not an error
       if (error.code === '23505') {
-        console.log('[addWithdrawal] Unique constraint blocked duplicate for', w.employeeName);
-        return;
+        await fetchWithdrawals();
+        return 'duplicate';
       }
       throw error;
     }
-  }, [currentUnit]);
+    await fetchWithdrawals();
+    return 'created';
+  }, [currentUnit, fetchWithdrawals]);
 
   const deleteWithdrawal = useCallback(async (id: string) => {
     const { error } = await supabase.from('withdrawals').delete().eq('id', id);

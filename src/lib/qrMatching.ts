@@ -84,6 +84,10 @@ export function findEmployeeByQR(raw: string, employees: Employee[]): MatchResul
   const normalized = normalizeQRValue(raw);
   const strategies: string[] = [];
 
+  if (!normalized) {
+    return { employee: undefined, method: 'none', normalizedValue: normalized, strategies: ['empty: ✗'] };
+  }
+
   // 1. Exact match on qrCode (normalized)
   let emp = employees.find(e => normalizeQRValue(e.qrCode) === normalized);
   strategies.push(`1-qrCode: ${emp ? '✓' : '✗'}`);
@@ -164,14 +168,6 @@ export function findEmployeeByQR(raw: string, employees: Employee[]): MatchResul
     }
     strategies.push(`7-anyNum(${allNumbers.join(',')}): ✗`);
   }
-
-  // 8. Partial / contains
-  emp = employees.find(e => 
-    normalized.includes(normalizeQRValue(e.registration)) || 
-    normalizeQRValue(e.registration).includes(normalized)
-  );
-  strategies.push(`8-partial: ${emp ? '✓' : '✗'}`);
-  if (emp) return { employee: emp, method: 'partial', normalizedValue: normalized, strategies };
 
   return { employee: undefined, method: 'none', normalizedValue: normalized, strategies };
 }

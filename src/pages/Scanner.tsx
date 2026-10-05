@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, QrCode, Bug, ImageIcon, AlertTriangle, UserSearch } from 'lucide-react';
+import { X, AlertTriangle, UserSearch } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { QRScanner } from '@/components/QRScanner';
 import { MealTypeSelector } from '@/components/MealTypeSelector';
@@ -65,7 +65,6 @@ export default function Scanner() {
   const [isManualEntry, setIsManualEntry] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [blockReason, setBlockReason] = useState('');
-  const [debugLog, setDebugLog] = useState<Array<{ value: string; found: boolean; time: string; method?: string; normalized?: string; strategies?: string[] }>>([]);
   
   const { employees, loading, refetch } = useEmployees();
   const { withdrawals, addWithdrawal } = useWithdrawals();
@@ -134,18 +133,6 @@ export default function Scanner() {
     setStep('select-meal');
   }, [validateWithdrawal]);
 
-  const handleRawScan = useCallback((value: string) => {
-    const match = findEmployeeByQR(value, employees);
-    console.log('[SCAN-DEBUG] Raw value:', JSON.stringify(value));
-    console.log('[SCAN-DEBUG] Employees count:', employees.length);
-    console.log('[SCAN-DEBUG] Match result:', match.method, match.employee?.name || 'NOT FOUND');
-    console.log('[SCAN-DEBUG] Strategies:', match.strategies);
-    setDebugLog(prev => [
-      { value, found: !!match.employee, time: new Date().toLocaleTimeString(), method: match.method, normalized: match.normalizedValue, strategies: match.strategies },
-      ...prev.slice(0, 9),
-    ]);
-  }, [employees]);
-
   const isProcessingRef = useRef(false);
 
   const handleScan = useCallback((result: string) => {
@@ -182,9 +169,7 @@ export default function Scanner() {
       setIsManualEntry(false);
       setStep('select-meal');
     } else {
-      const numbers = result.match(/\d+/g);
-      const extractedReg = numbers ? numbers[numbers.length - 1] : 'nenhum';
-      setErrorMessage(`Funcionário não encontrado.\n\nValor lido: "${result}"\nMatrícula extraída: ${extractedReg}\nTotal cadastrados: ${employees.length}\n\nVerifique se este funcionário está cadastrado no sistema.`);
+      setErrorMessage('Não foi possível identificar este QR Code. Tente novamente ou localize o funcionário pela entrada manual.');
       setStep('error');
     }
   }, [employees, validateWithdrawal]);
@@ -202,7 +187,7 @@ export default function Scanner() {
     }
 
     try {
-      await addWithdrawal({
+      const result = await addWithdrawal({
         employeeId: scannedEmployee.id,
         employeeName: scannedEmployee.name,
         employeeRegistration: scannedEmployee.registration,
@@ -212,6 +197,13 @@ export default function Scanner() {
         isManual: isManualEntry,
         unit: currentUnit || 'Betim',
       });
+
+      if (result === 'duplicate') {
+        const periodName = livePeriod === 'morning' ? 'manhã' : 'tarde';
+        setBlockReason(`Esta retirada já foi registrada no período da ${periodName} hoje.`);
+        setStep('blocked');
+        return;
+      }
 
       toast({
         title: 'Retirada registrada!',
@@ -286,7 +278,7 @@ export default function Scanner() {
               )}
 
 
-              <QRScanner onScan={handleScan} onRawScan={handleRawScan} isActive={step === 'scanning' && !loading && employees.length > 0} />
+              <QRScanner onScan={handleScan} isActive={step === 'scanning' && !loading && employees.length > 0} />
 
               {/* Manual Entry Button */}
               <Button
@@ -299,37 +291,6 @@ export default function Scanner() {
                 Entrada Manual (sem QR Code)
               </Button>
 
-              {/* Debug Card - only show on errors */}
-              {debugLog.some(e => !e.found) && (
-                <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Bug className="h-4 w-4 text-destructive" />
-                      <span className="text-sm font-medium text-destructive">Leituras com erro</span>
-                    </div>
-                    <Link to="/admin/qr-diagnostics">
-                      <Button variant="ghost" size="sm" className="gap-1 text-xs">
-                        <ImageIcon className="h-3 w-3" />
-                        Diagnosticar
-                      </Button>
-                    </Link>
-                  </div>
-                  <div className="max-h-40 overflow-y-auto space-y-2">
-                    {debugLog.filter(e => !e.found).map((entry, i) => (
-                      <div key={i} className="text-xs font-mono p-2 rounded bg-secondary space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-destructive">✗</span>
-                          <span className="truncate flex-1 text-foreground">"{entry.value}"</span>
-                          <span className="text-muted-foreground">{entry.time}</span>
-                        </div>
-                        <div className="text-muted-foreground pl-4">
-                          Normalizado: "{entry.normalized}"
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </motion.div>
           )}
 
@@ -406,43 +367,14 @@ export default function Scanner() {
               </motion.div>
               <div className="text-center max-w-sm">
                 <h2 className="font-display text-2xl font-bold text-foreground">Funcionário Não Encontrado</h2>
-                {debugLog.length > 0 && (
-                  <div className="mt-4 rounded-lg border border-border bg-card p-3 text-left space-y-2">
-                    <p className="text-xs font-semibold text-foreground">📋 Detalhes da leitura:</p>
-                    <div className="text-xs font-mono space-y-1">
-                      <p className="text-foreground"><span className="text-muted-foreground">Valor bruto:</span> "{debugLog[0].value}"</p>
-                      <p className="text-foreground"><span className="text-muted-foreground">Normalizado:</span> "{debugLog[0].normalized}"</p>
-                      <p className="text-foreground"><span className="text-muted-foreground">Método:</span> {debugLog[0].method}</p>
-                    </div>
-                    {debugLog[0].strategies && (
-                      <details className="text-xs">
-                        <summary className="text-muted-foreground cursor-pointer">Ver estratégias tentadas ({debugLog[0].strategies.length})</summary>
-                        <div className="mt-1 pl-2 space-y-0.5 font-mono text-muted-foreground">
-                          {debugLog[0].strategies.map((s, j) => <div key={j}>{s}</div>)}
-                        </div>
-                      </details>
-                    )}
-                    {employees.length === 0 && (
-                      <div className="border-t border-border pt-2">
-                        <p className="text-xs text-muted-foreground">
-                          ⚠️ Nenhum funcionário cadastrado! Cadastre funcionários primeiro.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {debugLog.length === 0 && (
-                  <p className="mt-3 text-sm text-muted-foreground">{errorMessage}</p>
-                )}
+                <p className="mt-3 text-sm text-muted-foreground whitespace-pre-line">{errorMessage}</p>
               </div>
               <div className="flex gap-3">
                 <Button onClick={handleReset} size="lg" variant="outline">Tentar Novamente</Button>
-                <Link to="/admin/qr-diagnostics">
-                  <Button size="lg" variant="secondary">
-                    <ImageIcon className="h-4 w-4 mr-2" />
-                    Diagnosticar por imagem
-                  </Button>
-                </Link>
+                <Button size="lg" variant="secondary" onClick={() => { setIsManualEntry(true); setStep('manual-entry'); }}>
+                  <UserSearch className="h-4 w-4 mr-2" />
+                  Entrada Manual
+                </Button>
               </div>
             </motion.div>
           )}
