@@ -93,4 +93,16 @@ describe('findEmployeeByQR', () => {
     expect(result.employee).toBeDefined();
     expect(result.employee?.registration).toBe('232');
   });
+
+  it('does not match an empty QR value', () => {
+    expect(findEmployeeByQR('   ', mockEmployees).employee).toBeUndefined();
+  });
+
+  it('does not partially match a registration', () => {
+    expect(findEmployeeByQR('23', mockEmployees).employee).toBeUndefined();
+  });
+
+  it('does not match unrelated text', () => {
+    expect(findEmployeeByQR('QR SEM CADASTRO', mockEmployees).employee).toBeUndefined();
+  });
 });
