@@ -15,7 +15,7 @@ const AUTO_RETRY_DELAY_MS = 1500;
 const MAX_AUTO_RETRIES = 2;
 
 function getCameraErrorMessage(error: unknown): string {
-  const name = error instanceof DOMException ? error.name : '';
+  const name = getCameraErrorName(error);
   const message = error instanceof Error ? error.message : String(error);
 
   if (name === 'NotAllowedError' || name === 'SecurityError') {
@@ -28,6 +28,17 @@ function getCameraErrorMessage(error: unknown): string {
     return 'A câmera está sendo usada por outro aplicativo. Feche-o e reative a câmera.';
   }
   return 'A câmera foi interrompida. Toque em reativar para continuar.';
+}
+
+function getCameraErrorName(error: unknown): string {
+  if (error && typeof error === 'object' && 'name' in error) return String(error.name);
+  const message = String(error);
+  return ['NotAllowedError', 'SecurityError', 'NotFoundError', 'NotReadableError', 'AbortError', 'OverconstrainedError']
+    .find(name => message.includes(name)) ?? '';
+}
+
+function isPermissionError(error: unknown): boolean {
+  return ['NotAllowedError', 'SecurityError'].includes(getCameraErrorName(error));
 }
 
 export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
@@ -43,6 +54,8 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
   const generationRef = useRef(0);
   const retryCountRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
+  const callbacksRef = useRef({ onScan, onRawScan });
+  callbacksRef.current = { onScan, onRawScan };
 
   const clearRetry = useCallback(() => {
     if (retryTimerRef.current !== null) {
@@ -89,42 +102,67 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
     return enqueue(async () => {
       await disposeScanner();
       if (!mountedRef.current || !activeRef.current || generation !== generationRef.current || !containerRef.current) return;
-
-      const html5QrCode = new Html5Qrcode('qr-reader', false);
-      scannerRef.current = html5QrCode;
-      const qrSize = Math.max(180, Math.min(280, containerRef.current.clientWidth - 48));
-      const config = { fps: 10, qrbox: { width: qrSize, height: qrSize }, aspectRatio: 1, disableFlip: false };
+      setError(null);
+      setIsScanning(false);
+      const config = {
+        fps: 10,
+        qrbox: (width: number, height: number) => {
+          const size = Math.max(50, Math.floor(Math.min(width, height, 350) * 0.8));
+          return { width: size, height: size };
+        },
+        disableFlip: false,
+      };
+      const onDecoded = (decodedText: string) => {
+        if (!mountedRef.current || !activeRef.current || generation !== generationRef.current) return;
+        const now = Date.now();
+        if (decodedText === lastScanRef.current && now - lastScanTimeRef.current < SCAN_COOLDOWN_MS) return;
+        lastScanRef.current = decodedText;
+        lastScanTimeRef.current = now;
+        callbacksRef.current.onRawScan?.(decodedText);
+        callbacksRef.current.onScan(decodedText);
+      };
+      const openCamera = async (camera: string | { facingMode: string }) => {
+        await disposeScanner();
+        if (!mountedRef.current || !activeRef.current || generation !== generationRef.current) return;
+        const scanner = new Html5Qrcode('qr-reader', false);
+        scannerRef.current = scanner;
+        await scanner.start(camera, config, onDecoded, () => undefined);
+      };
 
       try {
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+          setError('Este navegador não permite abrir a câmera. Abra o site em uma aba do Chrome ou Safari e permita o acesso à câmera.');
+          return;
+        }
         try {
-          await html5QrCode.start(
-            { facingMode: { ideal: 'environment' } },
-            config,
-            (decodedText) => {
-              if (!activeRef.current || generation !== generationRef.current) return;
-              const now = Date.now();
-              if (decodedText === lastScanRef.current && now - lastScanTimeRef.current < SCAN_COOLDOWN_MS) return;
-              lastScanRef.current = decodedText;
-              lastScanTimeRef.current = now;
-              onRawScan?.(decodedText);
-              onScan(decodedText);
-            },
-            () => undefined,
-          );
+          // html5-qrcode accepts a string or { exact }, NOT { ideal } here.
+          await openCamera({ facingMode: 'environment' });
         } catch (preferredCameraError) {
-          if (!activeRef.current || generation !== generationRef.current) throw preferredCameraError;
-          const cameras = await Html5Qrcode.getCameras();
-          const fallbackCamera = cameras.at(-1);
-          if (!fallbackCamera) throw preferredCameraError;
-          await html5QrCode.start(fallbackCamera.id, config, (decodedText) => {
-            if (!activeRef.current || generation !== generationRef.current) return;
-            const now = Date.now();
-            if (decodedText === lastScanRef.current && now - lastScanTimeRef.current < SCAN_COOLDOWN_MS) return;
-            lastScanRef.current = decodedText;
-            lastScanTimeRef.current = now;
-            onRawScan?.(decodedText);
-            onScan(decodedText);
-          }, () => undefined);
+          if (!activeRef.current || generation !== generationRef.current || isPermissionError(preferredCameraError)) throw preferredCameraError;
+          await disposeScanner();
+          const cameras = await Html5Qrcode.getCameras().catch(cameraError => {
+            if (isPermissionError(cameraError)) throw cameraError;
+            return [];
+          });
+          const rearCamera = cameras.find(camera => /back|rear|environment|traseira|trás/i.test(camera.label));
+          const fallbackCameras: Array<string | { facingMode: string }> = [
+            ...(rearCamera ? [rearCamera.id] : []),
+            ...cameras.filter(camera => camera.id !== rearCamera?.id).map(camera => camera.id),
+            { facingMode: 'user' },
+          ];
+          let lastError = preferredCameraError;
+          for (const camera of fallbackCameras) {
+            if (!mountedRef.current || !activeRef.current || generation !== generationRef.current) return;
+            try {
+              await openCamera(camera);
+              lastError = null;
+              break;
+            } catch (fallbackError) {
+              if (isPermissionError(fallbackError)) throw fallbackError;
+              lastError = fallbackError;
+            }
+          }
+          if (lastError) throw lastError;
         }
 
         if (!mountedRef.current || !activeRef.current || generation !== generationRef.current) {
@@ -152,15 +190,15 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
         setIsScanning(false);
         setError(getCameraErrorMessage(cameraError));
 
-        const name = cameraError instanceof DOMException ? cameraError.name : '';
-        const canRetry = name !== 'NotAllowedError' && name !== 'SecurityError' && retryCountRef.current < MAX_AUTO_RETRIES;
+        const name = getCameraErrorName(cameraError);
+        const canRetry = ['NotReadableError', 'AbortError'].includes(name) && retryCountRef.current < MAX_AUTO_RETRIES;
         if (canRetry) {
           retryCountRef.current += 1;
           retryTimerRef.current = window.setTimeout(() => startScanning(), AUTO_RETRY_DELAY_MS);
         }
       }
     });
-  }, [clearRetry, disposeScanner, enqueue, onRawScan, onScan]);
+  }, [clearRetry, disposeScanner, enqueue]);
 
   useEffect(() => {
     mountedRef.current = true;
