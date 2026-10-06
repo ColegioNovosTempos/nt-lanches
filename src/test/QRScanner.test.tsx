@@ -19,6 +19,7 @@ beforeEach(() => {
   camera.stop.mockResolvedValue(undefined);
   camera.getCameras.mockReset().mockResolvedValue([]);
   vi.stubGlobal('isSecureContext', true);
+  vi.stubGlobal('MediaStream', class { getVideoTracks() { return []; } });
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn() } });
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
