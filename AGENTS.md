@@ -2,4 +2,5 @@
 
 - Serialize camera start and stop operations and invalidate stale scan callbacks, because overlapping media operations can leave the reader unavailable.
 - Use library-supported facing-mode constraints, bounded viewfinder dimensions, and device fallbacks; keep scan callbacks in refs so data updates never restart the camera.
+- Confirm video playback before reporting camera readiness and release attached media tracks even after partial startup; use the library lifecycle state for shutdown because decoding may not have started yet.
 - Treat withdrawal creation as an explicit created-or-duplicate result, because the UI must never report success for a rejected insert.

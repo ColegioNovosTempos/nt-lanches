@@ -1,20 +1,33 @@
-import { cleanup, render, waitFor, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QRScanner } from '@/components/QRScanner';
 
-const camera = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), clear: vi.fn(), getCameras: vi.fn() }));
+const camera = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), clear: vi.fn(), getCameras: vi.fn(), decoding: true }));
 vi.mock('html5-qrcode', () => ({
+  Html5QrcodeScannerState: { NOT_STARTED: 1, SCANNING: 2, PAUSED: 3 },
   Html5Qrcode: class {
     static getCameras = camera.getCameras;
     isScanning = false;
-    async start(...args: unknown[]) { await camera.start(...args); this.isScanning = true; }
-    async stop() { await camera.stop(); this.isScanning = false; }
+    state = 1;
+    getState() { return this.state; }
+    async start(...args: unknown[]) {
+      await camera.start(...args);
+      this.state = 2;
+      this.isScanning = camera.decoding;
+      const video = document.createElement('video');
+      Object.defineProperty(video, 'readyState', { value: 4 });
+      Object.defineProperty(video, 'paused', { value: false });
+      document.getElementById('qr-reader')?.append(video);
+    }
+    async stop() { await camera.stop(); this.isScanning = false; this.state = 1; }
     clear = camera.clear;
   },
 }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  camera.decoding = true;
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
   camera.start.mockReset().mockResolvedValue(undefined);
   camera.stop.mockResolvedValue(undefined);
   camera.getCameras.mockReset().mockResolvedValue([]);
@@ -22,9 +35,28 @@ beforeEach(() => {
   vi.stubGlobal('MediaStream', class { getVideoTracks() { return []; } });
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn() } });
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('Camera compatibility', () => {
+  it('reopens the camera with the retry button without submitting the surrounding form', async () => {
+    camera.start.mockRejectedValueOnce('NotAllowedError: Permission denied');
+    const submit = vi.fn(event => event.preventDefault());
+    render(<form onSubmit={submit}><QRScanner isActive onScan={vi.fn()} /></form>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Reativar câmera' }));
+    await waitFor(() => expect(camera.start).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Reativar câmera' })).not.toBeInTheDocument());
+    expect(document.querySelector('video')).toBeInTheDocument();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('stops a camera whose library startup finished before decoding started', async () => {
+    camera.decoding = false;
+    const { rerender } = render(<QRScanner isActive onScan={vi.fn()} />);
+    await waitFor(() => expect(document.querySelector('video')).toBeInTheDocument());
+    rerender(<QRScanner isActive={false} onScan={vi.fn()} />);
+    await waitFor(() => expect(camera.stop).toHaveBeenCalledTimes(1));
+  });
+
   it('uses a supported rear-camera constraint and a viewfinder that fits short video', async () => {
     render(<QRScanner isActive onScan={vi.fn()} />);
     await waitFor(() => expect(camera.start).toHaveBeenCalledTimes(1));
