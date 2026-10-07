@@ -158,12 +158,17 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
         callbacksRef.current.onRawScan?.(decodedText);
         callbacksRef.current.onScan(decodedText);
       };
-      const openCamera = async (camera: string | { facingMode: string }) => {
+      const openCamera = async (camera: string | { facingMode: string } | null) => {
         await disposeScanner();
         if (!mountedRef.current || !activeRef.current || generation !== generationRef.current) return;
         const scanner = new Html5Qrcode('qr-reader', false);
         scannerRef.current = scanner;
-        await scanner.start(camera, config, onDecoded, () => undefined);
+        // Some mobile browsers reject facingMode/deviceId despite exposing a camera.
+        // The final attempt lets the browser select any available video device.
+        const cameraConfig = camera === null
+          ? { ...config, videoConstraints: { width: { ideal: 640 } } }
+          : config;
+        await scanner.start(camera ?? { facingMode: 'environment' }, cameraConfig, onDecoded, () => undefined);
         if (!mountedRef.current || !activeRef.current || generation !== generationRef.current) return;
         const video = containerRef.current?.querySelector('video');
         if (!video) throw new DOMException('Camera video missing', 'NotReadableError');
@@ -186,10 +191,11 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
             return [];
           });
           const rearCamera = cameras.find(camera => /back|rear|environment|traseira|trás/i.test(camera.label));
-          const fallbackCameras: Array<string | { facingMode: string }> = [
+          const fallbackCameras: Array<string | { facingMode: string } | null> = [
             ...(rearCamera ? [rearCamera.id] : []),
             ...cameras.filter(camera => camera.id !== rearCamera?.id).map(camera => camera.id),
             { facingMode: 'user' },
+            null,
           ];
           let lastError = preferredCameraError;
           for (const camera of fallbackCameras) {

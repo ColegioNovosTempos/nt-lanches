@@ -83,6 +83,15 @@ describe('Camera compatibility', () => {
     expect(camera.start.mock.calls[2][0]).toEqual({ facingMode: 'user' });
   });
 
+  it('lets the browser choose a camera when facing modes are not supported', async () => {
+    camera.start.mockRejectedValueOnce(new DOMException('', 'NotFoundError'))
+      .mockRejectedValueOnce(new DOMException('', 'NotFoundError'));
+    render(<QRScanner isActive onScan={vi.fn()} />);
+    await waitFor(() => expect(camera.start).toHaveBeenCalledTimes(3));
+    expect(camera.start.mock.calls[2][1].videoConstraints).toEqual({ width: { ideal: 640 } });
+    await waitFor(() => expect(document.querySelector('video')).toBeInTheDocument());
+  });
+
   it('does not loop or enumerate cameras when permission is denied as a library string', async () => {
     camera.start.mockRejectedValue('NotAllowedError: Permission denied');
     render(<QRScanner isActive onScan={vi.fn()} />);
