@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 import { motion } from 'framer-motion';
 import { Camera, CameraOff, ScanLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,26 @@ interface QRScannerProps {
 const SCAN_COOLDOWN_MS = 5000;
 const AUTO_RETRY_DELAY_MS = 1500;
 const MAX_AUTO_RETRIES = 2;
+const VIDEO_START_TIMEOUT_MS = 8000;
+
+async function waitForVideo(video: HTMLVideoElement): Promise<void> {
+  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !video.paused) return;
+  await new Promise<void>((resolve, reject) => {
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      video.removeEventListener('playing', onPlaying);
+      video.removeEventListener('error', onError);
+    };
+    const onPlaying = () => { cleanup(); resolve(); };
+    const onError = () => { cleanup(); reject(new DOMException('Video playback failed', 'NotReadableError')); };
+    const timer = window.setTimeout(onError, VIDEO_START_TIMEOUT_MS);
+    video.addEventListener('playing', onPlaying, { once: true });
+    video.addEventListener('error', onError, { once: true });
+    video.muted = true;
+    video.playsInline = true;
+    video.play().catch(onError);
+  });
+}
 
 function getCameraErrorMessage(error: unknown): string {
   const name = getCameraErrorName(error);
@@ -67,15 +87,32 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
   const disposeScanner = useCallback(async () => {
     const scanner = scannerRef.current;
     scannerRef.current = null;
-    if (!scanner) return;
-
-    try {
-      if (scanner.isScanning) await scanner.stop();
-    } catch (stopError) {
-      console.warn('[QR-SCAN] Camera stop failed:', stopError);
+    const videos = Array.from(containerRef.current?.querySelectorAll('video') ?? []);
+    const streams = videos.map(video => video.srcObject).filter((stream): stream is MediaStream => stream instanceof MediaStream);
+    if (scanner) {
+      try {
+        const state = scanner.getState();
+        if (state === Html5QrcodeScannerState.SCANNING || state === Html5QrcodeScannerState.PAUSED) {
+          // The library can hang on stop when the browser has already removed all tracks.
+          let timer: number | undefined;
+          try {
+            await Promise.race([
+              scanner.stop(),
+              new Promise<void>(resolve => { timer = window.setTimeout(resolve, 2000); }),
+            ]);
+          } finally {
+            window.clearTimeout(timer);
+          }
+        }
+      } catch (stopError) {
+        console.warn('[QR-SCAN] Camera stop failed:', stopError);
+      }
     }
+    // Failed startup can leave a live stream even though isScanning is false.
+    streams.forEach(stream => stream.getTracks().forEach(track => track.stop()));
+    videos.forEach(video => { video.pause(); video.srcObject = null; });
     try {
-      scanner.clear();
+      scanner?.clear();
     } catch (clearError) {
       console.warn('[QR-SCAN] Camera cleanup failed:', clearError);
     }
@@ -121,12 +158,21 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
         callbacksRef.current.onRawScan?.(decodedText);
         callbacksRef.current.onScan(decodedText);
       };
-      const openCamera = async (camera: string | { facingMode: string }) => {
+      const openCamera = async (camera: string | { facingMode: string } | null) => {
         await disposeScanner();
         if (!mountedRef.current || !activeRef.current || generation !== generationRef.current) return;
         const scanner = new Html5Qrcode('qr-reader', false);
         scannerRef.current = scanner;
-        await scanner.start(camera, config, onDecoded, () => undefined);
+        // Some mobile browsers reject facingMode/deviceId despite exposing a camera.
+        // The final attempt lets the browser select any available video device.
+        const cameraConfig = camera === null
+          ? { ...config, videoConstraints: { width: { ideal: 640 } } }
+          : config;
+        await scanner.start(camera ?? { facingMode: 'environment' }, cameraConfig, onDecoded, () => undefined);
+        if (!mountedRef.current || !activeRef.current || generation !== generationRef.current) return;
+        const video = containerRef.current?.querySelector('video');
+        if (!video) throw new DOMException('Camera video missing', 'NotReadableError');
+        await waitForVideo(video);
       };
 
       try {
@@ -145,10 +191,11 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
             return [];
           });
           const rearCamera = cameras.find(camera => /back|rear|environment|traseira|trás/i.test(camera.label));
-          const fallbackCameras: Array<string | { facingMode: string }> = [
+          const fallbackCameras: Array<string | { facingMode: string } | null> = [
             ...(rearCamera ? [rearCamera.id] : []),
             ...cameras.filter(camera => camera.id !== rearCamera?.id).map(camera => camera.id),
             { facingMode: 'user' },
+            null,
           ];
           let lastError = preferredCameraError;
           for (const camera of fallbackCameras) {
@@ -267,7 +314,7 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-destructive/10 p-4">
             <CameraOff className="h-12 w-12 text-destructive" />
             <p className="text-sm text-center text-destructive">{error}</p>
-            <Button onClick={() => startScanning(true)} variant="outline" size="sm">
+            <Button type="button" onClick={() => startScanning(true)} variant="outline" size="sm">
               Reativar câmera
             </Button>
           </div>
