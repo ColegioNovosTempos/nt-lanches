@@ -16,7 +16,7 @@ const periodLabels: Record<Period, string> = {
   afternoon: 'Tarde',
 };
 
-export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatório de Retiradas', unitName?: string) {
+export function createWithdrawalPDF(withdrawals: Withdrawal[], title: string = 'Relatório de Retiradas', unitName?: string) {
   const doc = new jsPDF();
 
   // Header
@@ -50,7 +50,7 @@ export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatór
     alternateRowStyles: { fillColor: [240, 248, 240] },
   });
 
-  const finalY = (doc as any).lastAutoTable.finalY || 38;
+  const finalY = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 38;
 
   // Stats
   const stats = {
@@ -69,29 +69,46 @@ export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatór
     deptCounts[dept] = (deptCounts[dept] || 0) + 1;
   });
 
-  let y = finalY + 12;
-  doc.setFontSize(11);
-  doc.setTextColor(34, 139, 34);
-  doc.text('Resumo Geral', 14, y);
-  y += 7;
-  doc.setFontSize(9);
-  doc.setTextColor(60);
-  doc.text(`Total de retiradas: ${stats.total}`, 14, y); y += 5;
-  doc.text(`Bebidas: ${stats.bebida}  |  Comestíveis: ${stats.comestivel}  |  Completos: ${stats.completo}`, 14, y); y += 5;
-  doc.text(`Manhã: ${stats.morning}  |  Tarde: ${stats.afternoon}`, 14, y); y += 5;
   const manualCount = withdrawals.filter(w => w.isManual).length;
   const qrCount = withdrawals.length - manualCount;
-  doc.text(`Via QR Code: ${qrCount}  |  Entrada Manual: ${manualCount}`, 14, y); y += 8;
-
-  doc.setFontSize(10);
-  doc.setTextColor(34, 139, 34);
-  doc.text('Por Departamento', 14, y); y += 6;
-  doc.setFontSize(9);
-  doc.setTextColor(60);
-  Object.entries(deptCounts).sort((a, b) => b[1] - a[1]).forEach(([dept, count]) => {
-    doc.text(`${dept}: ${count} retirada(s)`, 14, y); y += 5;
+  // Keep the complete general summary together; AutoTable moves it to a new
+  // page when the remaining space after the withdrawals is insufficient.
+  autoTable(doc, {
+    startY: finalY + 10,
+    margin: { top: 14, bottom: 14, left: 14, right: 14 },
+    theme: 'plain',
+    pageBreak: 'avoid',
+    rowPageBreak: 'avoid',
+    head: [['Resumo Geral']],
+    body: [[[
+      `Total de retiradas: ${stats.total}`,
+      `Bebidas: ${stats.bebida}  |  Comestíveis: ${stats.comestivel}  |  Completos: ${stats.completo}`,
+      `Manhã: ${stats.morning}  |  Tarde: ${stats.afternoon}`,
+      `Via QR Code: ${qrCount}  |  Entrada Manual: ${manualCount}`,
+    ].join('\n')]],
+    styles: { fontSize: 9, textColor: 60, cellPadding: { top: 2, bottom: 2, left: 0, right: 0 }, overflow: 'linebreak' },
+    headStyles: { fontSize: 11, textColor: [34, 139, 34], fontStyle: 'normal' },
   });
 
+  const summaryY = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 14;
+  autoTable(doc, {
+    startY: summaryY + 6,
+    margin: { top: 14, bottom: 14, left: 14, right: 14 },
+    theme: 'plain',
+    rowPageBreak: 'avoid',
+    head: [['Por Departamento']],
+    body: Object.entries(deptCounts)
+      .sort((a, b) => b[1] - a[1])
+      .map(([dept, count]) => [`${dept}: ${count} retirada(s)`]),
+    styles: { fontSize: 9, textColor: 60, cellPadding: { top: 1, bottom: 1, left: 0, right: 0 }, overflow: 'linebreak' },
+    headStyles: { fontSize: 10, textColor: [34, 139, 34], fontStyle: 'normal' },
+  });
+
+  return doc;
+}
+
+export function exportToPDF(withdrawals: Withdrawal[], title: string = 'Relatório de Retiradas', unitName?: string) {
+  const doc = createWithdrawalPDF(withdrawals, title, unitName);
   doc.save(`retiradas_${format(new Date(), 'yyyy-MM-dd_HH-mm')}.pdf`);
 }
 
