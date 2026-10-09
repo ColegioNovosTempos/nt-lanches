@@ -22,6 +22,8 @@ export function useWithdrawals() {
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [loading, setLoading] = useState(true);
   const { currentUnit } = useUnit();
+  const currentUnitRef = useRef(currentUnit);
+  currentUnitRef.current = currentUnit;
   const isFetchingRef = useRef(false);
   const pendingRefetchRef = useRef(false);
 
@@ -36,6 +38,11 @@ export function useWithdrawals() {
     try {
       do {
         pendingRefetchRef.current = false;
+        const requestedUnit = currentUnitRef.current;
+        if (!requestedUnit) {
+          setWithdrawals([]);
+          break;
+        }
         const PAGE_SIZE = 1000;
         let allData: any[] = [];
         let from = 0;
@@ -50,11 +57,15 @@ export function useWithdrawals() {
             .order('id', { ascending: false })
             .range(from, from + PAGE_SIZE - 1);
 
-          if (currentUnit) {
-            query = query.eq('unit', currentUnit);
-          }
+          query = query.eq('unit', requestedUnit);
 
           const { data, error } = await query;
+
+          if (requestedUnit !== currentUnitRef.current) {
+            pendingRefetchRef.current = true;
+            failed = true;
+            break;
+          }
 
           if (error) {
             console.error('Error fetching withdrawals (page', from, '):', error);
@@ -76,20 +87,20 @@ export function useWithdrawals() {
       isFetchingRef.current = false;
       setLoading(false);
     }
-  }, [currentUnit]);
+  }, []);
 
   useEffect(() => {
     fetchWithdrawals();
 
     const channel = supabase
-      .channel('withdrawals-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawals' }, () => {
+      .channel(`withdrawals-changes-${currentUnit ?? 'none'}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawals', filter: `unit=eq.${currentUnit}` }, () => {
         fetchWithdrawals();
       })
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, [fetchWithdrawals]);
+  }, [fetchWithdrawals, currentUnit]);
 
   const addWithdrawal = useCallback(async (w: Omit<Withdrawal, 'id'>): Promise<'created' | 'duplicate'> => {
     const unit = w.unit || currentUnit || 'Betim';
@@ -217,5 +228,5 @@ export function useWithdrawals() {
     return mapped;
   }, [currentUnit]);
 
-  return { withdrawals, loading, addWithdrawal, deleteWithdrawal, deleteAllWithdrawals, deleteByEmployeeId, refetch: fetchWithdrawals, fetchWithdrawalsForExport };
+  return { withdrawals: withdrawals.filter(w => w.unit === currentUnit), loading, addWithdrawal, deleteWithdrawal, deleteAllWithdrawals, deleteByEmployeeId, refetch: fetchWithdrawals, fetchWithdrawalsForExport };
 }

@@ -176,12 +176,22 @@ export default function Scanner() {
 
   const isSubmittingRef = useRef(false);
 
+  useEffect(() => {
+    isProcessingRef.current = false;
+    setStep('scanning');
+    setScannedEmployee(null);
+    setSelectedMealType(null);
+    setIsManualEntry(false);
+    setErrorMessage('');
+    setBlockReason('');
+  }, [currentUnit]);
+
   const handleConfirmWithdrawal = async () => {
     if (isSubmittingRef.current) return;
     isSubmittingRef.current = true;
 
     const livePeriod = getCurrentPeriod(settings);
-    if (!scannedEmployee || !selectedMealType || !livePeriod) {
+    if (!scannedEmployee || !selectedMealType || !livePeriod || !currentUnit) {
       isSubmittingRef.current = false;
       return;
     }
@@ -195,7 +205,7 @@ export default function Scanner() {
         period: livePeriod,
         date: new Date(),
         isManual: isManualEntry,
-        unit: currentUnit || 'Betim',
+        unit: currentUnit,
       });
 
       if (result === 'duplicate') {
