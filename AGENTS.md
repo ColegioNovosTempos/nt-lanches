@@ -2,7 +2,7 @@
 
 - Serialize camera start and stop operations and invalidate stale scan callbacks, because overlapping media operations can leave the reader unavailable.
 - Share the camera operation queue across reader mounts and retain the reader element through shutdown, because unit switches can remount before detached media tracks are released.
-- Use library-supported facing-mode constraints, bounded viewfinder dimensions, and device fallbacks; keep scan callbacks in refs so data updates never restart the camera.
+- Use library-supported facing-mode constraints and device fallbacks, and omit qrbox to decode the full video frame; keep scan callbacks in refs so data updates never restart the camera.
 - Confirm video playback before reporting camera readiness and release attached media tracks even after partial startup; use the library lifecycle state for shutdown because decoding may not have started yet.
 - Treat withdrawal creation as an explicit created-or-duplicate result, because the UI must never report success for a rejected insert.
 - Discard in-flight withdrawal reads from a previous terminal unit and reset pending scanner selections on unit changes, because stale terminal data must not block or misattribute the next scan.
