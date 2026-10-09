@@ -94,12 +94,12 @@ describe('Camera compatibility', () => {
     await waitFor(() => expect(camera.stop).toHaveBeenCalledTimes(1));
   });
 
-  it('uses a supported rear-camera constraint and a viewfinder that fits short video', async () => {
+  it('reads the entire camera image without a restricted scanning box', async () => {
     render(<QRScanner isActive onScan={vi.fn()} />);
     await waitFor(() => expect(camera.start).toHaveBeenCalledTimes(1));
     expect(camera.start.mock.calls[0][0]).toEqual({ facingMode: 'environment' });
     const config = camera.start.mock.calls[0][1];
-    expect(config.qrbox(320, 160)).toEqual({ width: 128, height: 128 });
+    expect(config.qrbox).toBeUndefined();
     expect(config.aspectRatio).toBeUndefined();
   });
 
@@ -126,6 +126,7 @@ describe('Camera compatibility', () => {
     render(<QRScanner isActive onScan={vi.fn()} />);
     await waitFor(() => expect(camera.start).toHaveBeenCalledTimes(3));
     expect(camera.start.mock.calls[2][1].videoConstraints).toEqual({ width: { ideal: 640 } });
+    expect(camera.start.mock.calls.every(([, config]) => config.qrbox === undefined)).toBe(true);
     await waitFor(() => expect(document.querySelector('video')).toBeInTheDocument());
   });
 
