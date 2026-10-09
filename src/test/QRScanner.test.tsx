@@ -38,6 +38,43 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('Camera compatibility', () => {
+  it('waits for the previous terminal camera to stop before opening another mount', async () => {
+    let finishStop: (() => void) | undefined;
+    camera.stop.mockImplementationOnce(() => new Promise<void>(resolve => { finishStop = resolve; }));
+    const first = render(<QRScanner isActive onScan={vi.fn()} />);
+    await waitFor(() => expect(document.querySelector('video')).toBeInTheDocument());
+    first.unmount();
+    render(<QRScanner isActive onScan={vi.fn()} />);
+    await waitFor(() => expect(camera.stop).toHaveBeenCalledTimes(1));
+    expect(camera.start).toHaveBeenCalledTimes(1);
+    finishStop?.();
+    await waitFor(() => expect(camera.start).toHaveBeenCalledTimes(2));
+    expect(document.querySelector('video')).toBeInTheDocument();
+  });
+
+  it('releases attached tracks even when the reader has already unmounted', async () => {
+    const stopTrack = vi.fn();
+    const stream = new MediaStream();
+    Object.defineProperty(stream, 'getTracks', { value: () => [{ stop: stopTrack }] });
+    const reader = render(<QRScanner isActive onScan={vi.fn()} />);
+    await waitFor(() => expect(document.querySelector('video')).toBeInTheDocument());
+    const video = document.querySelector('video');
+    if (!video) throw new Error('Expected live camera video');
+    video.srcObject = stream;
+    reader.unmount();
+    await waitFor(() => expect(stopTrack).toHaveBeenCalledTimes(1));
+    expect(video.srcObject).toBeNull();
+  });
+
+  it('automatically retries a temporarily missing device', async () => {
+    camera.start.mockRejectedValueOnce(new DOMException('', 'NotFoundError'))
+      .mockRejectedValueOnce(new DOMException('', 'NotFoundError'))
+      .mockRejectedValueOnce(new DOMException('', 'NotFoundError'));
+    render(<QRScanner isActive onScan={vi.fn()} />);
+    await waitFor(() => expect(camera.start).toHaveBeenCalledTimes(4), { timeout: 3000 });
+    await waitFor(() => expect(document.querySelector('video')).toBeInTheDocument());
+  });
+
   it('reopens the camera with the retry button without submitting the surrounding form', async () => {
     camera.start.mockRejectedValueOnce('NotAllowedError: Permission denied');
     const submit = vi.fn(event => event.preventDefault());
