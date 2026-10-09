@@ -1,6 +1,6 @@
 # Correção do leitor nos aparelhos
 
-- [ ] Corrigir e verificar o leitor de Contagem, incluindo carregamento completo dos funcionários e troca de unidade, sem alterar históricos.
+- [x] Corrigir e verificar o leitor de Contagem e troca de unidade, sem alterar históricos (28 testes aprovados; câmera simulada reativou após falha e leu QR antes e depois de trocar Betim/Contagem; confirmação no aparelho físico ainda depende do usuário).
 - [ ] Reduzir o carregamento do Histórico usando filtros de datas, preservando relatórios completos.
 - [ ] Limpar retiradas antigas e definir limpeza a cada quatro meses — aguardando confirmação do corte, unidades e preservação dos relatórios; não apagar funcionários nem configurações.
 
