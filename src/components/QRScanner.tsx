@@ -15,6 +15,9 @@ const AUTO_RETRY_DELAY_MS = 1500;
 const MAX_AUTO_RETRIES = 2;
 const VIDEO_START_TIMEOUT_MS = 8000;
 
+// The camera hardware outlives React mounts (including unit changes).
+let cameraOperation: Promise<void> = Promise.resolve();
+
 async function waitForVideo(video: HTMLVideoElement): Promise<void> {
   if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !video.paused) return;
   await new Promise<void>((resolve, reject) => {
@@ -66,11 +69,11 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
   const [error, setError] = useState<string | null>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const readerElementRef = useRef<HTMLDivElement | null>(null);
   const lastScanRef = useRef<string>('');
   const lastScanTimeRef = useRef<number>(0);
   const mountedRef = useRef(false);
   const activeRef = useRef(isActive);
-  const operationRef = useRef<Promise<void>>(Promise.resolve());
   const generationRef = useRef(0);
   const retryCountRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
@@ -87,7 +90,8 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
   const disposeScanner = useCallback(async () => {
     const scanner = scannerRef.current;
     scannerRef.current = null;
-    const videos = Array.from(containerRef.current?.querySelectorAll('video') ?? []);
+    // Keep access to detached video elements while asynchronous shutdown finishes.
+    const videos = Array.from(readerElementRef.current?.querySelectorAll('video') ?? []);
     const streams = videos.map(video => video.srcObject).filter((stream): stream is MediaStream => stream instanceof MediaStream);
     if (scanner) {
       try {
@@ -119,8 +123,8 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
   }, []);
 
   const enqueue = useCallback((operation: () => Promise<void>) => {
-    operationRef.current = operationRef.current.then(operation, operation);
-    return operationRef.current;
+    cameraOperation = cameraOperation.then(operation, operation);
+    return cameraOperation;
   }, []);
 
   const stopScanning = useCallback(() => {
@@ -139,6 +143,7 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
     return enqueue(async () => {
       await disposeScanner();
       if (!mountedRef.current || !activeRef.current || generation !== generationRef.current || !containerRef.current) return;
+      readerElementRef.current = containerRef.current;
       setError(null);
       setIsScanning(false);
       const config = {
@@ -238,7 +243,7 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
         setError(getCameraErrorMessage(cameraError));
 
         const name = getCameraErrorName(cameraError);
-        const canRetry = ['NotReadableError', 'AbortError'].includes(name) && retryCountRef.current < MAX_AUTO_RETRIES;
+        const canRetry = ['NotFoundError', 'NotReadableError', 'AbortError'].includes(name) && retryCountRef.current < MAX_AUTO_RETRIES;
         if (canRetry) {
           retryCountRef.current += 1;
           retryTimerRef.current = window.setTimeout(() => startScanning(), AUTO_RETRY_DELAY_MS);
