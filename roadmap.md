@@ -1,5 +1,6 @@
 # Correção do leitor nos aparelhos
 
+- [ ] Corrigir e verificar o leitor de Contagem, incluindo carregamento completo dos funcionários e troca de unidade, sem alterar históricos.
 - [ ] Reduzir o carregamento do Histórico usando filtros de datas, preservando relatórios completos.
 - [ ] Limpar retiradas antigas e definir limpeza a cada quatro meses — aguardando confirmação do corte, unidades e preservação dos relatórios; não apagar funcionários nem configurações.
 
