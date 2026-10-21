@@ -324,7 +324,7 @@ export default function History() {
             </div>
           ) : (
             <div className="space-y-4">
-              <WithdrawalTable withdrawals={visibleWithdrawals} onDelete={handleDeleteWithdrawal} showDelete />
+              <WithdrawalTable withdrawals={visibleWithdrawals} onDelete={handleDeleteWithdrawal} showDelete={isAdmin} />
               {visibleWithdrawals.length < filteredWithdrawals.length && (
                 <div className="flex justify-center">
                   <Button
