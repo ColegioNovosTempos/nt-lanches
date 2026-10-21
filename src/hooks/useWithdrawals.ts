@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Withdrawal, MealType, Period } from '@/types';
 import { useUnit } from '@/contexts/UnitContext';
+import { adminSupabase, requireAdminSession } from '@/lib/adminSession';
 
 function mapDbToWithdrawal(row: any): Withdrawal {
   return {
@@ -150,12 +151,15 @@ export function useWithdrawals() {
   }, [currentUnit, fetchWithdrawals]);
 
   const deleteWithdrawal = useCallback(async (id: string) => {
-    const { error } = await supabase.from('withdrawals').delete().eq('id', id);
-    if (error) throw error;
-  }, []);
+    await requireAdminSession();
+    if (!currentUnit) throw new Error('Selecione uma unidade.');
+    const { data, error } = await adminSupabase.from('withdrawals').delete().eq('id', id).eq('unit', currentUnit).select('id').single();
+    if (error || !data) throw error || new Error('Não foi possível excluir esta retirada.');
+  }, [currentUnit]);
 
   const deleteAllWithdrawals = useCallback(async () => {
-    let query = supabase.from('withdrawals').delete();
+    await requireAdminSession();
+    let query = adminSupabase.from('withdrawals').delete();
     if (currentUnit) {
       query = query.eq('unit', currentUnit);
     } else {
@@ -166,7 +170,8 @@ export function useWithdrawals() {
   }, [currentUnit]);
 
   const deleteByEmployeeId = useCallback(async (employeeId: string) => {
-    const { error } = await supabase.from('withdrawals').delete().eq('employee_id', employeeId);
+    await requireAdminSession();
+    const { error } = await adminSupabase.from('withdrawals').delete().eq('employee_id', employeeId);
     if (error) throw error;
   }, []);
 

@@ -32,15 +32,19 @@ export default function AdminSettings() {
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
 
-  const handleSaveSettings = () => {
-    updateSettings(localSettings);
+  const handleSaveSettings = async () => {
+    try {
+    await updateSettings(localSettings);
     toast({
       title: 'Configurações salvas!',
       description: 'As configurações do sistema foram atualizadas.',
     });
+    } catch {
+      toast({ title: 'Não foi possível salvar', description: 'Digite o PIN novamente e tente outra vez.', variant: 'destructive' });
+    }
   };
 
-  const handleChangePin = () => {
+  const handleChangePin = async () => {
     if (newPin.length !== 4) {
       toast({
         title: 'PIN inválido',
@@ -59,7 +63,8 @@ export default function AdminSettings() {
       return;
     }
     
-    updateSettings({ adminPin: newPin });
+    try {
+    await updateSettings({ adminPin: newPin });
     setNewPin('');
     setConfirmPin('');
     
@@ -67,6 +72,9 @@ export default function AdminSettings() {
       title: 'PIN alterado!',
       description: 'O novo PIN foi salvo com sucesso.',
     });
+    } catch {
+      toast({ title: 'Não foi possível alterar o PIN', description: 'Entre novamente e tente outra vez.', variant: 'destructive' });
+    }
   };
 
   return (
