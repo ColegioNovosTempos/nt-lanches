@@ -7,3 +7,4 @@
 - Treat withdrawal creation as an explicit created-or-duplicate result, because the UI must never report success for a rejected insert.
 - Discard in-flight withdrawal reads from a previous terminal unit and reset pending scanner selections on unit changes, because stale terminal data must not block or misattribute the next scan.
 - Build withdrawal PDFs separately from downloading and use pagination-aware tables for summaries, because complete reports must remain verifiable without clipping at page boundaries.
+- Validate the shared admin PIN server-side and enforce privileged writes through expiring, hashed bearer sessions in RLS; never expose the PIN or trust browser flags, because public terminal reads and withdrawal creation must remain available without granting administrative access.

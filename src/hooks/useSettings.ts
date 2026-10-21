@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { SystemSettings, DEFAULT_SETTINGS } from '@/types';
+import { adminSupabase, requireAdminSession } from '@/lib/adminSession';
 
 function mapDbToSettings(row: any): SystemSettings {
   return {
@@ -8,7 +9,6 @@ function mapDbToSettings(row: any): SystemSettings {
     morningEnd: row.morning_end,
     afternoonStart: row.afternoon_start,
     afternoonEnd: row.afternoon_end,
-    adminPin: row.admin_pin,
     blockAfterWithdrawal: row.block_after_withdrawal,
     maxWithdrawalsPerDay: row.max_withdrawals_per_day,
   };
@@ -22,7 +22,7 @@ export function useSettings() {
   const fetchSettings = useCallback(async () => {
     const { data, error } = await supabase
       .from('system_settings')
-      .select('*')
+      .select('id,morning_start,morning_end,afternoon_start,afternoon_end,block_after_withdrawal,max_withdrawals_per_day,updated_at')
       .limit(1)
       .single();
     
@@ -42,11 +42,13 @@ export function useSettings() {
     fetchSettings();
   }, [fetchSettings]);
 
-  const updateSettings = useCallback(async (newSettings: Partial<SystemSettings>) => {
-    const merged = { ...settings, ...newSettings };
-    setSettings(merged);
-
-    if (!settingsId) return;
+  const updateSettings = useCallback(async (newSettings: Partial<SystemSettings> & { adminPin?: string }) => {
+    await requireAdminSession();
+    if (!settingsId) throw new Error('Aguarde o carregamento das configurações.');
+    if (newSettings.adminPin !== undefined) {
+      const { error } = await adminSupabase.rpc('admin_change_pin', { new_pin: newSettings.adminPin });
+      if (error) throw new Error('Não foi possível alterar o PIN. Tente novamente.');
+    }
 
     const dbUpdates: any = {
       updated_at: new Date().toISOString(),
@@ -55,13 +57,14 @@ export function useSettings() {
     if (newSettings.morningEnd !== undefined) dbUpdates.morning_end = newSettings.morningEnd;
     if (newSettings.afternoonStart !== undefined) dbUpdates.afternoon_start = newSettings.afternoonStart;
     if (newSettings.afternoonEnd !== undefined) dbUpdates.afternoon_end = newSettings.afternoonEnd;
-    if (newSettings.adminPin !== undefined) dbUpdates.admin_pin = newSettings.adminPin;
     if (newSettings.blockAfterWithdrawal !== undefined) dbUpdates.block_after_withdrawal = newSettings.blockAfterWithdrawal;
     if (newSettings.maxWithdrawalsPerDay !== undefined) dbUpdates.max_withdrawals_per_day = newSettings.maxWithdrawalsPerDay;
 
-    const { error } = await supabase.from('system_settings').update(dbUpdates).eq('id', settingsId);
-    if (error) console.error('Error updating settings:', error);
-  }, [settings, settingsId]);
+    const { data, error } = await adminSupabase.from('system_settings').update(dbUpdates).eq('id', settingsId)
+      .select('id,morning_start,morning_end,afternoon_start,afternoon_end,block_after_withdrawal,max_withdrawals_per_day,updated_at').single();
+    if (error || !data) throw new Error('Não foi possível salvar. Digite o PIN novamente e tente outra vez.');
+    setSettings(mapDbToSettings(data));
+  }, [settingsId]);
 
   return { settings, loading, updateSettings };
 }

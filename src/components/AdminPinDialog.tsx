@@ -25,15 +25,20 @@ export function AdminPinDialog({ open, onOpenChange }: AdminPinDialogProps) {
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [shake, setShake] = useState(false);
+  const [checking, setChecking] = useState(false);
   const { login } = useAdmin();
   const navigate = useNavigate();
 
-  const handlePinChange = (value: string) => {
+  const handlePinChange = async (value: string) => {
+    if (checking) return;
     setPin(value);
     setError(false);
     
     if (value.length === 4) {
-      const success = login(value);
+      setChecking(true);
+      let success = false;
+      try { success = await login(value); } catch { success = false; }
+      setChecking(false);
       if (success) {
         onOpenChange(false);
         setPin('');
@@ -76,6 +81,7 @@ export function AdminPinDialog({ open, onOpenChange }: AdminPinDialogProps) {
           >
             <InputOTP
               maxLength={4}
+              disabled={checking}
               value={pin}
               onChange={handlePinChange}
               className="gap-3"

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Employee, Period } from '@/types';
+import { adminSupabase, requireAdminSession } from '@/lib/adminSession';
 
 function mapDbToEmployee(row: any): Employee {
   return {
@@ -64,11 +65,13 @@ export function useEmployees() {
   }, [fetchEmployees]);
 
   const addEmployee = useCallback(async (emp: Omit<Employee, 'id' | 'createdAt'>) => {
-    const { error } = await supabase.from('employees').insert(mapEmployeeToDb(emp as any));
+    await requireAdminSession();
+    const { error } = await adminSupabase.from('employees').insert(mapEmployeeToDb(emp as any));
     if (error) throw error;
   }, []);
 
   const updateEmployee = useCallback(async (id: string, updates: Partial<Employee>) => {
+    await requireAdminSession();
     const dbUpdates: any = {};
     if (updates.name !== undefined) dbUpdates.name = updates.name;
     if (updates.registration !== undefined) dbUpdates.registration = updates.registration;
@@ -83,23 +86,26 @@ export function useEmployees() {
     }
     if (updates.unit !== undefined) dbUpdates.unit = updates.unit;
 
-    const { error } = await supabase.from('employees').update(dbUpdates).eq('id', id);
-    if (error) throw error;
+    const { data, error } = await adminSupabase.from('employees').update(dbUpdates).eq('id', id).select('id').single();
+    if (error || !data) throw error || new Error('Não foi possível alterar o funcionário.');
   }, []);
 
   const deleteEmployee = useCallback(async (id: string) => {
-    const { error } = await supabase.from('employees').delete().eq('id', id);
-    if (error) throw error;
+    await requireAdminSession();
+    const { data, error } = await adminSupabase.from('employees').delete().eq('id', id).select('id').single();
+    if (error || !data) throw error || new Error('Não foi possível excluir o funcionário.');
   }, []);
 
   const deleteAllEmployees = useCallback(async () => {
-    const { error } = await supabase.from('employees').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    await requireAdminSession();
+    const { error } = await adminSupabase.from('employees').delete().neq('id', '00000000-0000-0000-0000-000000000000');
     if (error) throw error;
   }, []);
 
   const importEmployees = useCallback(async (newEmployees: Employee[]) => {
+    await requireAdminSession();
     const rows = newEmployees.map(emp => mapEmployeeToDb(emp));
-    const { error } = await supabase.from('employees').insert(rows);
+    const { error } = await adminSupabase.from('employees').insert(rows);
     if (error) throw error;
   }, []);
 

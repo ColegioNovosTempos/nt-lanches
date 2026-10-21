@@ -43,7 +43,6 @@ export interface SystemSettings {
   morningEnd: string;
   afternoonStart: string;
   afternoonEnd: string;
-  adminPin: string;
   blockAfterWithdrawal: boolean;
   maxWithdrawalsPerDay: number;
 }
@@ -53,7 +52,6 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   morningEnd: '12:00',
   afternoonStart: '12:00',
   afternoonEnd: '18:00',
-  adminPin: '1998',
   blockAfterWithdrawal: true,
   maxWithdrawalsPerDay: 2,
 };

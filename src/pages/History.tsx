@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useWithdrawals } from '@/hooks/useWithdrawals';
 import { useUnit } from '@/contexts/UnitContext';
 import { useToast } from '@/hooks/use-toast';
+import { useAdmin } from '@/contexts/AdminContext';
 import { exportToPDF, exportToExcel } from '@/lib/exportUtils';
 import { MealType, Period } from '@/types';
 import { cn } from '@/lib/utils';
@@ -26,6 +27,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 export default function History() {
   const { withdrawals, loading, deleteWithdrawal, deleteAllWithdrawals, fetchWithdrawalsForExport } = useWithdrawals();
   const { currentUnit } = useUnit();
+  const { isAdmin } = useAdmin();
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
   const [mealTypeFilter, setMealTypeFilter] = useState<MealType | 'all'>('all');
   const [periodFilter, setPeriodFilter] = useState<Period | 'all'>('all');
@@ -137,13 +139,21 @@ export default function History() {
   };
 
   const handleDeleteWithdrawal = async (id: string) => {
+    try {
     await deleteWithdrawal(id);
     toast({ title: 'Retirada removida' });
+    } catch {
+      toast({ title: 'Não foi possível excluir', description: 'Digite o PIN novamente e tente outra vez.', variant: 'destructive' });
+    }
   };
 
   const handleClearAll = async () => {
+    try {
     await deleteAllWithdrawals();
     toast({ title: 'Histórico limpo' });
+    } catch {
+      toast({ title: 'Não foi possível limpar', description: 'Digite o PIN novamente e tente outra vez.', variant: 'destructive' });
+    }
   };
 
   const clearFilters = () => {
@@ -172,13 +182,13 @@ export default function History() {
               {exporting === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
               PDF
             </Button>
-            <AlertDialog>
+            {isAdmin && <AlertDialog>
               <AlertDialogTrigger asChild><Button variant="destructive" size="icon"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader><AlertDialogTitle>Limpar todo o histórico?</AlertDialogTitle><AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription></AlertDialogHeader>
                 <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleClearAll} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Limpar Tudo</AlertDialogAction></AlertDialogFooter>
               </AlertDialogContent>
-            </AlertDialog>
+            </AlertDialog>}
           </div>
         </div>
 
@@ -314,7 +324,7 @@ export default function History() {
             </div>
           ) : (
             <div className="space-y-4">
-              <WithdrawalTable withdrawals={visibleWithdrawals} onDelete={handleDeleteWithdrawal} showDelete />
+              <WithdrawalTable withdrawals={visibleWithdrawals} onDelete={handleDeleteWithdrawal} showDelete={isAdmin} />
               {visibleWithdrawals.length < filteredWithdrawals.length && (
                 <div className="flex justify-center">
                   <Button
