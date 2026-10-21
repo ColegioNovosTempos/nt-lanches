@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_sessions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          token_hash?: string
+        }
+        Relationships: []
+      }
       atualizar: {
         Row: {
           created_at: string
@@ -90,7 +108,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          admin_pin?: string
+          admin_pin: string
           afternoon_end?: string
           afternoon_start?: string
           block_after_withdrawal?: boolean
@@ -162,6 +180,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_change_pin: { Args: { new_pin: string }; Returns: undefined }
+      admin_login: { Args: { pin: string }; Returns: Json }
+      admin_logout: { Args: never; Returns: undefined }
+      has_admin_session: { Args: never; Returns: boolean }
       withdrawal_date: { Args: { ts: string }; Returns: string }
     }
     Enums: {
