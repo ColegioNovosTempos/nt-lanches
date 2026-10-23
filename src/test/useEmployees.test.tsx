@@ -18,7 +18,7 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: {
 } }));
 vi.mock('@/lib/adminSession', () => ({
   requireAdminSession: vi.fn(async () => undefined),
-  adminSupabase: { from: () => ({ delete: () => ({ eq: (id: string) => ({ select: () => ({ single: async () => {
+  adminSupabase: { from: () => ({ delete: () => ({ eq: (_column: string, id: string) => ({ select: () => ({ single: async () => {
     if (db.fail) return { data: null, error: new Error('Acesso expirado') };
     db.rows = db.rows.filter(row => row.id !== id);
     return { data: { id }, error: null };
