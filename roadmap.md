@@ -1,5 +1,7 @@
 # Correção do leitor nos aparelhos
 
+- [x] Estabilizar exclusão permanente preservando históricos e impedir restauração por leituras antigas ou liberação por edição sem mudança explícita; 16 testes passaram. Exclusão com PIN na tela permanece não verificada por indisponibilidade de sessão administrativa neste projeto externo.
+
 - [x] Corrigir Liberado/Bloqueado: estado salvo aparece imediatamente, confirmação confere autorização atual e novas retiradas de bloqueados são rejeitadas nas duas unidades; 40 testes aprovados e bloqueio real conferido nas telas sem alterar históricos. Alteração administrativa com PIN não foi verificada no navegador por indisponibilidade de sessão neste projeto externo.
 
 - [x] Ampliar a leitura para toda a imagem da câmera nas duas unidades, sem quadrado limitador (12 testes aprovados; câmera simulada reproduzindo vídeo em Betim e Contagem, sem região restrita; históricos preservados).

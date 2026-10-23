@@ -44,7 +44,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { useEmployees } from '@/hooks/useEmployees';
-import { useWithdrawals } from '@/hooks/useWithdrawals';
 import { useToast } from '@/hooks/use-toast';
 import { Employee, Period } from '@/types';
 import { ImportEmployeesDialog } from '@/components/ImportEmployeesDialog';
@@ -54,12 +53,12 @@ import { useUnit } from '@/contexts/UnitContext';
 
 export default function AdminEmployees() {
   const { employees, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees } = useEmployees();
-  const { deleteAllWithdrawals, deleteByEmployeeId } = useWithdrawals();
   const { currentUnit } = useUnit();
   
   const [searchTerm, setSearchTerm] = useState('');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [permissionEdited, setPermissionEdited] = useState(false);
   const [savingEmployeeIds, setSavingEmployeeIds] = useState<string[]>([]);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [newEmployee, setNewEmployee] = useState({
@@ -106,13 +105,21 @@ export default function AdminEmployees() {
 
   const handleDeleteEmployee = async (id: string) => {
     const employee = employees.find((e) => e.id === id);
-    await deleteByEmployeeId(id);
-    await deleteEmployee(id);
-    toast({ title: 'Funcionário removido', description: `${employee?.name} foi removido do sistema` });
+    if (!employee || savingEmployeeIds.includes(id)) return;
+    setSavingEmployeeIds(ids => [...ids, id]);
+    try {
+      await deleteEmployee(id);
+      toast({ title: 'Funcionário removido', description: `${employee.name} foi excluído permanentemente. Históricos preservados.` });
+    } catch (error) {
+      toast({ title: 'Não foi possível excluir', description: error instanceof Error ? error.message : 'Tente novamente.', variant: 'destructive' });
+    } finally {
+      setSavingEmployeeIds(ids => ids.filter(item => item !== id));
+    }
   };
 
   const handleEditEmployee = (employee: Employee) => {
     setEditingEmployee({ ...employee });
+    setPermissionEdited(false);
     setEditDialogOpen(true);
   };
 
@@ -121,7 +128,8 @@ export default function AdminEmployees() {
     const employee = editingEmployee;
     setSavingEmployeeIds(ids => [...ids, employee.id]);
     try {
-      await updateEmployee(employee.id, employee);
+      const { canWithdraw, ...otherUpdates } = employee;
+      await updateEmployee(employee.id, permissionEdited ? { ...otherUpdates, canWithdraw } : otherUpdates);
       setEditDialogOpen(false);
       setEditingEmployee(null);
       toast({ title: 'Funcionário atualizado!', description: `${employee.name} foi atualizado com sucesso.` });
@@ -204,19 +212,19 @@ export default function AdminEmployees() {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Excluir todos os funcionários?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Esta ação não pode ser desfeita. Todos os {employees.length} funcionários e seus históricos de retiradas serão removidos permanentemente.
+                      Esta ação não pode ser desfeita. Todos os {employees.length} funcionários serão removidos permanentemente das duas unidades. Os históricos de retiradas serão preservados.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancelar</AlertDialogCancel>
                     <AlertDialogAction
                       onClick={async () => {
-                        await deleteAllWithdrawals();
-                        await deleteAllEmployees();
-                        toast({
-                          title: 'Todos os funcionários removidos',
-                          description: 'A base foi limpa com sucesso.',
-                        });
+                        try {
+                          await deleteAllEmployees();
+                          toast({ title: 'Todos os funcionários removidos', description: 'Históricos preservados.' });
+                        } catch (error) {
+                          toast({ title: 'Não foi possível excluir', description: error instanceof Error ? error.message : 'Tente novamente.', variant: 'destructive' });
+                        }
                       }}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
@@ -343,7 +351,7 @@ export default function AdminEmployees() {
                       
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button variant="destructive" size="sm">
+                          <Button variant="destructive" size="sm" disabled={savingEmployeeIds.includes(employee.id)} aria-label={`Excluir ${employee.name}`}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </AlertDialogTrigger>
@@ -351,7 +359,7 @@ export default function AdminEmployees() {
                           <AlertDialogHeader>
                             <AlertDialogTitle>Remover funcionário?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              Esta ação não pode ser desfeita. O funcionário {employee.name} e todo seu histórico de retiradas serão removidos.
+                              Esta ação não pode ser desfeita. O funcionário {employee.name} será excluído permanentemente das duas unidades. Seu histórico de retiradas será preservado.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
@@ -430,9 +438,10 @@ export default function AdminEmployees() {
                     </div>
                     <Switch
                       checked={editingEmployee.canWithdraw}
-                      onCheckedChange={(checked) => 
-                        setEditingEmployee({ ...editingEmployee, canWithdraw: checked })
-                      }
+                      onCheckedChange={(checked) => {
+                        setPermissionEdited(true);
+                        setEditingEmployee({ ...editingEmployee, canWithdraw: checked });
+                      }}
                     />
                   </div>
                 </div>

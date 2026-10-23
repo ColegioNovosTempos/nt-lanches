@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Employee, Period } from '@/types';
 import { adminSupabase, requireAdminSession } from '@/lib/adminSession';
@@ -39,10 +39,12 @@ function mapEmployeeToDb(emp: Partial<Employee> & { name: string; registration: 
 export function useEmployees() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
+  const revision = useRef(0);
 
   const fetchEmployees = useCallback(async () => {
+    const requestRevision = ++revision.current;
     const { data, error } = await supabase.from('employees').select('*').order('name');
-    
+    if (requestRevision !== revision.current) return;
     if (error) {
       console.error('Error fetching employees:', error);
       return;
@@ -92,6 +94,7 @@ export function useEmployees() {
 
   const updateEmployee = useCallback(async (id: string, updates: Partial<Employee>) => {
     await requireAdminSession();
+    ++revision.current;
     const dbUpdates: any = {};
     if (updates.name !== undefined) dbUpdates.name = updates.name;
     if (updates.registration !== undefined) dbUpdates.registration = updates.registration;
@@ -107,6 +110,7 @@ export function useEmployees() {
     if (updates.unit !== undefined) dbUpdates.unit = updates.unit;
 
     const { data, error } = await adminSupabase.from('employees').update(dbUpdates).eq('id', id).select('*').single();
+    ++revision.current;
     if (error || !data) throw error || new Error('Não foi possível alterar o funcionário.');
     const savedEmployee = mapDbToEmployee(data);
     setEmployees(previous => previous.map(employee => employee.id === id ? savedEmployee : employee));
@@ -114,14 +118,20 @@ export function useEmployees() {
 
   const deleteEmployee = useCallback(async (id: string) => {
     await requireAdminSession();
+    ++revision.current;
     const { data, error } = await adminSupabase.from('employees').delete().eq('id', id).select('id').single();
+    ++revision.current;
     if (error || !data) throw error || new Error('Não foi possível excluir o funcionário.');
+    setEmployees(previous => previous.filter(employee => employee.id !== id));
   }, []);
 
   const deleteAllEmployees = useCallback(async () => {
     await requireAdminSession();
+    ++revision.current;
     const { error } = await adminSupabase.from('employees').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    ++revision.current;
     if (error) throw error;
+    setEmployees([]);
   }, []);
 
   const importEmployees = useCallback(async (newEmployees: Employee[]) => {
