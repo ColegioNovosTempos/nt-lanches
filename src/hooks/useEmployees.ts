@@ -54,15 +54,35 @@ export function useEmployees() {
   useEffect(() => {
     fetchEmployees();
 
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void fetchEmployees();
+    };
+    const interval = setInterval(refreshWhenVisible, 30000);
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+
     const channel = supabase
-      .channel('employees-changes')
+      .channel(`employees-changes-${crypto.randomUUID()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'employees' }, () => {
         fetchEmployees();
       })
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      supabase.removeChannel(channel);
+    };
   }, [fetchEmployees]);
+
+  const getEmployeeById = useCallback(async (id: string) => {
+    const { data, error } = await supabase.from('employees').select('*').eq('id', id).single();
+    if (error || !data) throw error || new Error('Não foi possível conferir o funcionário. Tente novamente.');
+    const employee = mapDbToEmployee(data);
+    setEmployees(previous => previous.map(item => item.id === id ? employee : item));
+    return employee;
+  }, []);
 
   const addEmployee = useCallback(async (emp: Omit<Employee, 'id' | 'createdAt'>) => {
     await requireAdminSession();
@@ -86,8 +106,10 @@ export function useEmployees() {
     }
     if (updates.unit !== undefined) dbUpdates.unit = updates.unit;
 
-    const { data, error } = await adminSupabase.from('employees').update(dbUpdates).eq('id', id).select('id').single();
+    const { data, error } = await adminSupabase.from('employees').update(dbUpdates).eq('id', id).select('*').single();
     if (error || !data) throw error || new Error('Não foi possível alterar o funcionário.');
+    const savedEmployee = mapDbToEmployee(data);
+    setEmployees(previous => previous.map(employee => employee.id === id ? savedEmployee : employee));
   }, []);
 
   const deleteEmployee = useCallback(async (id: string) => {
@@ -109,5 +131,5 @@ export function useEmployees() {
     if (error) throw error;
   }, []);
 
-  return { employees, loading, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees, refetch: fetchEmployees };
+  return { employees, loading, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees, getEmployeeById, refetch: fetchEmployees };
 }

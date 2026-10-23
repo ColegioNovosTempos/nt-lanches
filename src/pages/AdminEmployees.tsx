@@ -60,6 +60,7 @@ export default function AdminEmployees() {
   const [searchTerm, setSearchTerm] = useState('');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [savingEmployeeIds, setSavingEmployeeIds] = useState<string[]>([]);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [newEmployee, setNewEmployee] = useState({
     name: '',
@@ -116,19 +117,33 @@ export default function AdminEmployees() {
   };
 
   const handleSaveEmployee = async () => {
-    if (!editingEmployee) return;
-    await updateEmployee(editingEmployee.id, editingEmployee);
-    setEditDialogOpen(false);
-    setEditingEmployee(null);
-    toast({ title: 'Funcionário atualizado!', description: `${editingEmployee.name} foi atualizado com sucesso.` });
+    if (!editingEmployee || savingEmployeeIds.includes(editingEmployee.id)) return;
+    const employee = editingEmployee;
+    setSavingEmployeeIds(ids => [...ids, employee.id]);
+    try {
+      await updateEmployee(employee.id, employee);
+      setEditDialogOpen(false);
+      setEditingEmployee(null);
+      toast({ title: 'Funcionário atualizado!', description: `${employee.name} foi atualizado com sucesso.` });
+    } catch (error) {
+      toast({ title: 'Não foi possível salvar', description: error instanceof Error ? error.message : 'Tente novamente.', variant: 'destructive' });
+    } finally {
+      setSavingEmployeeIds(ids => ids.filter(id => id !== employee.id));
+    }
   };
 
-  const toggleCanWithdraw = async (employeeId: string) => {
+  const toggleCanWithdraw = async (employeeId: string, newStatus: boolean) => {
     const emp = employees.find(e => e.id === employeeId);
-    if (!emp) return;
-    const newStatus = !emp.canWithdraw;
-    await updateEmployee(employeeId, { canWithdraw: newStatus });
-    toast({ title: newStatus ? 'Funcionário liberado' : 'Funcionário bloqueado', description: `${emp.name} ${newStatus ? 'pode' : 'não pode'} retirar lanche.` });
+    if (!emp || savingEmployeeIds.includes(employeeId)) return;
+    setSavingEmployeeIds(ids => [...ids, employeeId]);
+    try {
+      await updateEmployee(employeeId, { canWithdraw: newStatus });
+      toast({ title: newStatus ? 'Funcionário liberado' : 'Funcionário bloqueado', description: `${emp.name} ${newStatus ? 'pode' : 'não pode'} retirar lanche.` });
+    } catch (error) {
+      toast({ title: 'Não foi possível alterar a liberação', description: error instanceof Error ? error.message : 'Confira seu acesso e tente novamente.', variant: 'destructive' });
+    } finally {
+      setSavingEmployeeIds(ids => ids.filter(id => id !== employeeId));
+    }
   };
 
   const handlePeriodChange = (period: Period, checked: boolean) => {
@@ -307,7 +322,9 @@ export default function AdminEmployees() {
                       <div className="flex items-center gap-2">
                         <Switch
                           checked={employee.canWithdraw}
-                          onCheckedChange={() => toggleCanWithdraw(employee.id)}
+                          onCheckedChange={(checked) => toggleCanWithdraw(employee.id, checked)}
+                          disabled={savingEmployeeIds.includes(employee.id)}
+                          aria-label={`Liberar retirada de ${employee.name}`}
                         />
                         <span className="text-xs text-muted-foreground">
                           {employee.canWithdraw ? 'Liberado' : 'Bloqueado'}
@@ -318,6 +335,7 @@ export default function AdminEmployees() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleEditEmployee(employee)}
+                        disabled={savingEmployeeIds.includes(employee.id)}
                       >
                         <Edit className="h-4 w-4 mr-1" />
                         Editar
@@ -535,7 +553,7 @@ export default function AdminEmployees() {
               <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
                 Cancelar
               </Button>
-              <Button onClick={handleSaveEmployee} className="gradient-primary text-primary-foreground">
+              <Button onClick={handleSaveEmployee} disabled={Boolean(editingEmployee && savingEmployeeIds.includes(editingEmployee.id))} className="gradient-primary text-primary-foreground">
                 <CheckCircle className="h-4 w-4 mr-2" />
                 Salvar
               </Button>
