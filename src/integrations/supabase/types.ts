@@ -165,15 +165,7 @@ export type Database = {
           period?: string
           unit?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "withdrawals_employee_id_fkey"
-            columns: ["employee_id"]
-            isOneToOne: false
-            referencedRelation: "employees"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
     }
     Views: {
