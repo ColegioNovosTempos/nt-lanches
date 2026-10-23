@@ -66,7 +66,7 @@ export default function Scanner() {
   const [errorMessage, setErrorMessage] = useState('');
   const [blockReason, setBlockReason] = useState('');
   
-  const { employees, loading, refetch } = useEmployees();
+  const { employees, loading, refetch, getEmployeeById } = useEmployees();
   const { withdrawals, addWithdrawal } = useWithdrawals();
   const { settings } = useAdmin();
   const { currentUnit } = useUnit();
@@ -175,6 +175,9 @@ export default function Scanner() {
   }, [employees, validateWithdrawal]);
 
   const isSubmittingRef = useRef(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const activeUnitRef = useRef(currentUnit);
+  activeUnitRef.current = currentUnit;
 
   useEffect(() => {
     isProcessingRef.current = false;
@@ -189,24 +192,37 @@ export default function Scanner() {
   const handleConfirmWithdrawal = async () => {
     if (isSubmittingRef.current) return;
     isSubmittingRef.current = true;
+    setIsSubmitting(true);
 
     const livePeriod = getCurrentPeriod(settings);
     if (!scannedEmployee || !selectedMealType || !livePeriod || !currentUnit) {
       isSubmittingRef.current = false;
+      setIsSubmitting(false);
       return;
     }
 
     try {
+      const employee = await getEmployeeById(scannedEmployee.id);
+      if (activeUnitRef.current !== currentUnit) return;
+      setScannedEmployee(employee);
+      const validation = validateWithdrawal(employee);
+      if (!validation.valid) {
+        setBlockReason(validation.reason);
+        setStep('blocked');
+        return;
+      }
       const result = await addWithdrawal({
-        employeeId: scannedEmployee.id,
-        employeeName: scannedEmployee.name,
-        employeeRegistration: scannedEmployee.registration,
+        employeeId: employee.id,
+        employeeName: employee.name,
+        employeeRegistration: employee.registration,
         mealType: selectedMealType,
         period: livePeriod,
         date: new Date(),
         isManual: isManualEntry,
         unit: currentUnit,
       });
+
+      if (activeUnitRef.current !== currentUnit) return;
 
       if (result === 'duplicate') {
         const periodName = livePeriod === 'morning' ? 'manhã' : 'tarde';
@@ -222,6 +238,12 @@ export default function Scanner() {
 
       setStep('success');
     } catch (error) {
+      if (activeUnitRef.current !== currentUnit) return;
+      if (error && typeof error === 'object' && 'message' in error && error.message === 'Este funcionário está bloqueado para retiradas.') {
+        setBlockReason(error.message);
+        setStep('blocked');
+        return;
+      }
       console.error('Error saving withdrawal:', error);
       toast({
         title: 'Erro ao registrar',
@@ -230,6 +252,7 @@ export default function Scanner() {
       });
     } finally {
       isSubmittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -334,8 +357,8 @@ export default function Scanner() {
                 <MealTypeSelector selected={selectedMealType} onSelect={setSelectedMealType} />
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" onClick={handleReset} className="flex-1 h-10">Cancelar</Button>
-                <Button onClick={handleConfirmWithdrawal} disabled={!selectedMealType} className="flex-1 h-10 text-sm gradient-primary text-primary-foreground shadow-button">Confirmar</Button>
+                <Button variant="outline" onClick={handleReset} disabled={isSubmitting} className="flex-1 h-10">Cancelar</Button>
+                <Button onClick={handleConfirmWithdrawal} disabled={!selectedMealType || isSubmitting} className="flex-1 h-10 text-sm gradient-primary text-primary-foreground shadow-button">{isSubmitting ? 'Conferindo...' : 'Confirmar'}</Button>
               </div>
             </motion.div>
           )}
