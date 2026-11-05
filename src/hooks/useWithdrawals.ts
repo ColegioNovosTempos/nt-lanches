@@ -10,13 +10,26 @@ function mapDbToWithdrawal(row: any): Withdrawal {
     employeeId: row.employee_id,
     employeeName: row.employee_name,
     employeeRegistration: row.employee_registration,
-    employeeDepartment: row.employees?.department || undefined,
+    employeeDepartment: row.department || undefined,
     mealType: row.meal_type as MealType,
     period: row.period as Period,
     date: new Date(row.date),
     isManual: row.is_manual || false,
     unit: row.unit || 'Betim',
   };
+}
+
+async function attachDepartments(rows: any[]): Promise<any[]> {
+  const ids = Array.from(new Set(rows.map(r => r.employee_id).filter(Boolean)));
+  if (ids.length === 0) return rows;
+  const map = new Map<string, string>();
+  try {
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data } = await supabase.from('employees').select('id, department').in('id', ids.slice(i, i + 200));
+      (data || []).forEach((e: any) => map.set(e.id, e.department));
+    }
+  } catch { /* department is optional */ }
+  return rows.map(r => ({ ...r, department: map.get(r.employee_id) }));
 }
 
 export function useWithdrawals() {
@@ -53,7 +66,7 @@ export function useWithdrawals() {
         while (hasMore) {
           let query = supabase
             .from('withdrawals')
-            .select('*, employees(department)')
+            .select('*')
             .order('date', { ascending: false })
             .order('id', { ascending: false })
             .range(from, from + PAGE_SIZE - 1);
@@ -81,7 +94,9 @@ export function useWithdrawals() {
 
         // Only commit state if the full fetch succeeded — never overwrite with partial data.
         if (!failed) {
-          setWithdrawals(allData.map(mapDbToWithdrawal));
+          const withDept = await attachDepartments(allData);
+          if (requestedUnit !== currentUnitRef.current) { pendingRefetchRef.current = true; continue; }
+          setWithdrawals(withDept.map(mapDbToWithdrawal));
         }
       } while (pendingRefetchRef.current);
     } finally {
@@ -192,7 +207,7 @@ export function useWithdrawals() {
     while (hasMore) {
       let query = supabase
         .from('withdrawals')
-        .select('*, employees(department)')
+        .select('*')
         .order('date', { ascending: false })
         .order('id', { ascending: false })
         .range(from, from + PAGE_SIZE - 1);
@@ -225,7 +240,7 @@ export function useWithdrawals() {
       from += PAGE_SIZE;
     }
 
-    let mapped = allData.map(mapDbToWithdrawal);
+    let mapped = (await attachDepartments(allData)).map(mapDbToWithdrawal);
     // Department is on the joined table — filter client-side after fetching.
     if (filters.department && filters.department !== 'all') {
       mapped = mapped.filter(w => (w.employeeDepartment || 'Sem departamento') === filters.department);
