@@ -11,6 +11,7 @@ type Captured = Partial<Record<PoseTarget, number[]>>;
 type Props = {
   samples: number[][];
   onSamples: (samples: number[][]) => void;
+  expanded?: boolean;
 };
 
 const TICKS = 48;
@@ -28,7 +29,7 @@ function tickPose(index: number): Exclude<PoseTarget, 'front'> {
 
 function PoseRing({ captured, current }: { captured: Captured; current: PoseTarget | null }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute left-1/2 top-1/2 aspect-square h-[92%] -translate-x-1/2 -translate-y-1/2">
+    <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute left-1/2 top-1/2 h-[92%] w-[92%] -translate-x-1/2 -translate-y-1/2">
       <ellipse cx="100" cy="100" rx="52" ry="66" fill="none" strokeWidth="2.5"
         className={captured.front ? 'stroke-green-400' : 'stroke-white/80'} />
       {Array.from({ length: TICKS }, (_, index) => {
@@ -53,7 +54,7 @@ function orderedSamples(captured: Captured) {
   return ALL_POSES.flatMap(pose => captured[pose] ? [captured[pose]] : []);
 }
 
-export function FaceSamples({ samples, onSamples }: Props) {
+export function FaceSamples({ samples, onSamples, expanded = false }: Props) {
   const [cameraAttempt, setCameraAttempt] = useState(0);
   const [captured, setCaptured] = useState<Captured>({});
   const [current, setCurrent] = useState<PoseTarget | null>(null);
@@ -124,7 +125,7 @@ export function FaceSamples({ samples, onSamples }: Props) {
   const total = Object.keys(captured).length;
   const requiredDone = REQUIRED_POSES.every(pose => captured[pose]);
 
-  if (samples.length > 0) {
+  if (samples.length > 0 && !expanded) {
     return (
       <p className="flex items-center gap-2 text-sm font-medium">
         <CheckCircle aria-hidden="true" className="h-4 w-4 text-green-600" />
@@ -135,12 +136,15 @@ export function FaceSamples({ samples, onSamples }: Props) {
 
   return (
     <>
-      <p className="text-sm text-muted-foreground">{total} de {ALL_POSES.length} ângulos capturados</p>
-      <p className="text-xs text-muted-foreground">
-        Como no Face ID: olhe para a câmera e depois gire a cabeça devagar em círculo até o anel ficar verde.
+      <p className={expanded ? 'text-center text-base font-semibold sm:text-lg' : 'text-xs text-muted-foreground'}>
+        Olhe para a câmera e gire o rosto aos poucos, para os lados, para cima e para baixo, até o anel ficar verde.
       </p>
+      <p className="text-center text-sm text-muted-foreground">{total} de {ALL_POSES.length} ângulos capturados</p>
       <FaceCamera
         key={cameraAttempt}
+        startAutomatically={expanded}
+        expanded={expanded}
+        pauseMessage={samples.length > 0 ? `Rosto capturado em ${samples.length} ângulos. Você já pode concluir o cadastro.` : undefined}
         onDescriptor={capture}
         onMiss={() => { state.current.candidate = null; setCurrent(null); }}
         instruction={poseInstruction(captured)}
@@ -148,12 +152,12 @@ export function FaceSamples({ samples, onSamples }: Props) {
         overlay={<PoseRing captured={captured} current={current} />}
       />
       <div className="flex flex-wrap gap-2">
-        {requiredDone && (
+        {requiredDone && samples.length === 0 && (
           <Button type="button" size="sm" onClick={() => finish(state.current.captured)}>
             Concluir com {total} ângulos
           </Button>
         )}
-        {total > 0 && (
+        {total > 0 && samples.length === 0 && (
           <Button type="button" variant="ghost" size="sm" onClick={restart}>Reiniciar capturas</Button>
         )}
       </div>

@@ -23,3 +23,6 @@
 - [ ] Validar reconhecimento facial em aparelho real e geração/ativação com PIN real — depende de administrador e pessoa cadastrada; não foram criadas amostras nem retiradas de teste.
 # Fila de retirada no Scanner
 - [x] Manter QR e rosto na mesma câmera com fila única para QR, rosto e entrada manual; painel fixo via portal, confirmação individual com nova validação e avisos de três segundos. 67 testes aprovados; leitura QR real simulada, avanço/cancelamento da fila e posição no computador/celular conferidos sem gravar dados reais.
+
+# Abertura do cadastro facial
+- [x] Abrir convites válidos diretamente na câmera ampliada, com instruções acima e autorização no botão final, sem formulário inicial; 69 testes aprovados, câmera simulada conferida no computador/celular, convites inválidos recusados e revisão sem achados. Validação com rosto real depende do aparelho do usuário.

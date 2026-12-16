@@ -9,7 +9,6 @@ import { checkFaceInvite, readInviteToken, submitFaceEnrollment } from '@/lib/fa
 function EnrollmentForm({ token }: { token: string }) {
   const [status, setStatus] = useState<'checking' | 'ready' | 'invalid' | 'error' | 'saved'>('checking');
   const [checkAttempt, setCheckAttempt] = useState(0);
-  const [agreed, setAgreed] = useState(false);
   const [samples, setSamples] = useState<number[][]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -28,7 +27,7 @@ function EnrollmentForm({ token }: { token: string }) {
   }, [token, checkAttempt]);
 
   async function save() {
-    if (!agreed || busy || !hasEnoughSamples(samples)) return;
+    if (busy || !hasEnoughSamples(samples)) return;
     setBusy(true);
     setMessage('');
     try {
@@ -60,22 +59,16 @@ function EnrollmentForm({ token }: { token: string }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        Use sua própria câmera para cadastrar o rosto vinculado a este convite. O NT Lanches guarda medidas do rosto para identificar você na retirada. As fotos ficam fora do cadastro.
-      </p>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-1 accent-primary" checked={agreed} disabled={busy}
-          onChange={event => { setAgreed(event.currentTarget.checked); setSamples([]); }} />
-        Quero usar o reconhecimento facial para retirar meu lanche.
-      </label>
-      <p className="text-xs text-muted-foreground">A retirada manual está disponível. Para remover seu cadastro facial, fale com o responsável pelo NT Lanches.</p>
-      {agreed && <FaceSamples samples={samples} onSamples={setSamples} />}
-      {agreed && hasEnoughSamples(samples) && (
+      <FaceSamples samples={samples} onSamples={setSamples} expanded />
+      {hasEnoughSamples(samples) && (
         <div className="flex flex-wrap gap-2">
-          <Button disabled={busy} onClick={() => void save()}>{busy ? 'Salvando…' : 'Concluir cadastro'}</Button>
+          <Button disabled={busy} onClick={() => void save()}>{busy ? 'Salvando…' : 'Concordar e concluir cadastro'}</Button>
           <Button variant="outline" disabled={busy} onClick={() => setSamples([])}>Refazer amostras</Button>
         </div>
       )}
+      <p className="text-xs text-muted-foreground">
+        Ao concordar e concluir, você autoriza o uso das medidas do seu rosto para retirar seu lanche. As fotos não ficam no cadastro. A retirada manual continua disponível. Para remover o cadastro facial, fale com o responsável pelo NT Lanches.
+      </p>
       {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
     </div>
   );
@@ -85,8 +78,8 @@ export default function FaceEnrollment() {
   const { hash } = useLocation();
   const token = readInviteToken(hash);
   return (
-    <main className="min-h-screen bg-background px-4 py-8 sm:py-14">
-      <div className="mx-auto max-w-md space-y-5 rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
+    <main className="min-h-dvh bg-background px-3 py-4 sm:px-6 sm:py-6">
+      <div className="mx-auto max-w-5xl space-y-4">
         <header className="flex items-center gap-3">
           <ScanFace aria-hidden="true" className="h-9 w-9 text-primary" />
           <div>
