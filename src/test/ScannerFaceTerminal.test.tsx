@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Scanner from '@/pages/Scanner';
 
 const state = vi.hoisted(() => ({
-  terminal: null as null | { token: string; expiresAt: string },
+  terminal: null as null | { token: string; expiresAt?: string },
   connect: vi.fn(),
 }));
 
@@ -37,8 +37,9 @@ vi.mock('@/lib/faceEnrollment', () => ({
 afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.removeItem('nt-lanches:face-terminal');
   state.terminal = null;
-  state.connect.mockResolvedValue({ token: 't'.repeat(64), expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() });
+  state.connect.mockResolvedValue({ token: 't'.repeat(64) });
 });
 
 it('não mostra mais o bloco com botões de ativação', async () => {
@@ -55,14 +56,16 @@ it('ativa o reconhecimento por link sozinho, sem ninguém digitar o PIN', async 
   await waitFor(() => expect(state.connect).toHaveBeenCalledTimes(1));
 });
 
-it('não renova enquanto a comprovação ainda vale muito tempo', () => {
-  state.terminal = { token: 'a'.repeat(64), expiresAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString() };
+it('nunca renova uma ativação existente, mesmo com uma validade antiga já vencida', () => {
+  state.terminal = { token: 'a'.repeat(64), expiresAt: new Date(0).toISOString() };
   render(<Scanner />);
   expect(state.connect).not.toHaveBeenCalled();
 });
 
-it('renova quando a comprovação está perto de vencer', async () => {
-  state.terminal = { token: 'a'.repeat(64), expiresAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString() };
-  render(<Scanner />);
-  await waitFor(() => expect(state.connect).toHaveBeenCalledTimes(1));
+it('aceita a ativação antiga salva no navegador sem considerar sua data de vencimento', async () => {
+  localStorage.setItem('nt-lanches:face-terminal', JSON.stringify({
+    token: 'a'.repeat(64), expiresAt: new Date(0).toISOString(),
+  }));
+  const actual = await vi.importActual<typeof import('@/lib/faceEnrollment')>('@/lib/faceEnrollment');
+  expect(actual.readFaceTerminal()?.token).toBe('a'.repeat(64));
 });

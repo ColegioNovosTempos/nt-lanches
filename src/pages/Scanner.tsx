@@ -20,8 +20,6 @@ import { isToday } from 'date-fns';
 
 const UNIVERSAL_QR_PATTERNS = ['UNIVERSAL', 'NOVOS TEMPOS', 'MANUAL', 'NT LANCHES', 'NT LANCHONETE'];
 const MESSAGE_DURATION_MS = 3000;
-/** Renew the terminal proof while it still has a week of validity left. */
-const RENEW_BEFORE_MS = 7 * 24 * 60 * 60 * 1000;
 
 type QueueEntry = {
   employee: Employee;
@@ -226,15 +224,14 @@ export default function Scanner() {
   const [cameraVideo, setCameraVideo] = useState<HTMLVideoElement | null>(null);
   const [terminal, setTerminal] = useState(readFaceTerminal);
 
-  // Cadastros por link são sempre aceitos: o aparelho pega a própria comprovação sozinho,
+  // Cadastros por link são sempre aceitos: a ativação é permanente, sem renovação,
   // sem botão e sem precisar de administrador autorizado neste navegador.
   useEffect(() => {
-    const current = readFaceTerminal();
-    if (current && Date.parse(current.expiresAt) - Date.now() > RENEW_BEFORE_MS) return;
+    if (readFaceTerminal()) return;
     let cancelled = false;
     void connectFaceTerminal()
       .then(next => { if (!cancelled) setTerminal(next); })
-      .catch(() => { /* Sem comprovação o leitor segue usando os cadastros locais. */ });
+      .catch(() => { /* Sem ativação o leitor segue usando os cadastros locais. */ });
     return () => { cancelled = true; };
   }, []);
   const lastFace = useRef<string | null>(null);
@@ -252,7 +249,6 @@ export default function Scanner() {
     if (signal.aborted || feedbackRef.current) return '';
     let id: string | null;
     if (terminal) {
-      if (Date.parse(terminal.expiresAt) <= Date.now()) return 'Ativação remota vencida. Peça a um administrador para reativar o terminal.';
       id = await findRemoteFace(terminal, descriptor, signal).catch((error: unknown) => {
         throw error instanceof Error ? error : new Error('Reconhecimento remoto indisponível.');
       });

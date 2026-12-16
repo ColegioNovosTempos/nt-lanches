@@ -4,13 +4,12 @@ import { adminSupabase } from '@/lib/adminSession';
 const TERMINAL_KEY = 'nt-lanches:face-terminal';
 const TOKEN_PATTERN = /^[0-9a-f]{64}$/;
 
-export type FaceTerminal = { token: string; expiresAt: string };
+export type FaceTerminal = { token: string };
 type EnrollmentStatus = { enrolled: boolean; expiresAt: string | null; token: string | null };
 
 function isTerminal(value: unknown): value is FaceTerminal {
   return typeof value === 'object' && value !== null &&
-    'token' in value && typeof value.token === 'string' && TOKEN_PATTERN.test(value.token) &&
-    'expiresAt' in value && typeof value.expiresAt === 'string' && Number.isFinite(Date.parse(value.expiresAt));
+    'token' in value && typeof value.token === 'string' && TOKEN_PATTERN.test(value.token);
 }
 
 function errorMessage(error: { code?: string; message: string }, fallback: string) {
@@ -101,7 +100,7 @@ export async function findRemoteFace(terminal: FaceTerminal, descriptor: number[
     terminal_token: terminal.token,
     probe: descriptor,
   }).abortSignal(signal);
-  if (error?.code === '42501') throw new Error('Ativação remota vencida. Peça a um administrador para reativar este terminal.');
+  if (error?.code === '42501') throw new Error('Ativação não encontrada. Reabra o leitor para ativar este aparelho.');
   if (error) throw errorMessage(error, 'Reconhecimento remoto indisponível. Confira a conexão ou use a entrada manual.');
   return data;
 }
