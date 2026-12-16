@@ -26,3 +26,6 @@
 
 # Abertura do cadastro facial
 - [x] Abrir convites válidos diretamente na câmera ampliada, com instruções acima e autorização no botão final, sem formulário inicial; 69 testes aprovados, câmera simulada conferida no computador/celular, convites inválidos recusados e revisão sem achados. Validação com rosto real depende do aparelho do usuário.
+
+# Conclusão automática do cadastro facial
+- [ ] Concluir o cadastro sozinho quando todos os ângulos ficarem verdes, mostrando "Cadastro facial concluído" sem nenhum clique; autorização exibida acima da câmera antes da captura.

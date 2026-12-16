@@ -5,8 +5,9 @@ import { FaceSamples } from '@/components/FaceSamples';
 import type { FacePose } from '@/lib/faceEngine';
 
 vi.mock('@/components/FaceCamera', () => ({
-  FaceCamera: ({ onDescriptor, onMiss }: { onDescriptor: (sample: number[], signal: AbortSignal, pose: FacePose) => string; onMiss: () => void }) => (
+  FaceCamera: ({ onDescriptor, onMiss, pauseMessage }: { onDescriptor: (sample: number[], signal: AbortSignal, pose: FacePose) => string; onMiss: () => void; pauseMessage?: string }) => (
     <div>
+      <p>{pauseMessage ?? ''}</p>
       {Object.entries({ front: { yaw: 0, pitch: 0.4 }, left: { yaw: 0.5, pitch: 0.4 }, right: { yaw: -0.5, pitch: 0.4 }, up: { yaw: 0, pitch: 0.32 }, down: { yaw: 0, pitch: 0.48 } }).map(([name, pose]) => (
         <button key={name} onClick={() => onDescriptor(new Array<number>(128).fill(0), new AbortController().signal, pose)}>Ler {name}</button>
       ))}
@@ -36,7 +37,7 @@ it('exige frente primeiro e duas leituras consecutivas por direção', () => {
   expect(screen.getByText('1 de 5 ângulos capturados')).toBeInTheDocument();
 });
 
-it('permite concluir somente com os três ângulos obrigatórios', () => {
+it('conclui a captura sozinho quando todos os ângulos ficam verdes', () => {
   render(<Harness />);
   read('front'); read('up'); read('down');
   expect(screen.queryByRole('button', { name: 'Concluir com 3 ângulos' })).toBeNull();
@@ -44,6 +45,11 @@ it('permite concluir somente com os três ângulos obrigatórios', () => {
   expect(screen.queryByRole('button', { name: 'Concluir com 4 ângulos' })).toBeNull();
   read('right');
   expect(screen.getByText('Rosto capturado em 5 ângulos.')).toBeInTheDocument();
+});
+
+it('avisa que está salvando enquanto o cadastro é concluído', () => {
+  render(<FaceSamples samples={Array.from({ length: 5 }, () => Array(128).fill(0))} onSamples={() => {}} expanded saving />);
+  expect(screen.getByText('Salvando seu cadastro…')).toBeInTheDocument();
 });
 
 it('conclui com três e reinicia a captura ao refazer', () => {

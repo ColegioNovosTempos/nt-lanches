@@ -12,6 +12,8 @@ type Props = {
   samples: number[][];
   onSamples: (samples: number[][]) => void;
   expanded?: boolean;
+  /** The parent is already sending the captured angles, so the camera just reports it. */
+  saving?: boolean;
 };
 
 const TICKS = 48;
@@ -54,7 +56,7 @@ function orderedSamples(captured: Captured) {
   return ALL_POSES.flatMap(pose => captured[pose] ? [captured[pose]] : []);
 }
 
-export function FaceSamples({ samples, onSamples, expanded = false }: Props) {
+export function FaceSamples({ samples, onSamples, expanded = false, saving = false }: Props) {
   const [cameraAttempt, setCameraAttempt] = useState(0);
   const [captured, setCaptured] = useState<Captured>({});
   const [current, setCurrent] = useState<PoseTarget | null>(null);
@@ -144,7 +146,9 @@ export function FaceSamples({ samples, onSamples, expanded = false }: Props) {
         key={cameraAttempt}
         startAutomatically={expanded}
         expanded={expanded}
-        pauseMessage={samples.length > 0 ? `Rosto capturado em ${samples.length} ângulos. Você já pode concluir o cadastro.` : undefined}
+        pauseMessage={samples.length > 0
+          ? (saving ? 'Salvando seu cadastro…' : `Rosto capturado em ${samples.length} ângulos.`)
+          : undefined}
         onDescriptor={capture}
         onMiss={() => { state.current.candidate = null; setCurrent(null); }}
         instruction={poseInstruction(captured)}

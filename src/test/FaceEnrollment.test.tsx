@@ -11,7 +11,7 @@ vi.mock('@/lib/faceEnrollment', async importOriginal => ({
 }));
 vi.mock('@/components/FaceSamples', () => ({
   FaceSamples: ({ expanded, onSamples }: { expanded: boolean; onSamples: (samples: number[][]) => void }) => (
-    <button onClick={() => onSamples(Array.from({ length: 3 }, () => Array(128).fill(0)))}>
+    <button onClick={() => onSamples(Array.from({ length: 5 }, () => Array(128).fill(0)))}>
       {expanded ? 'Câmera automática ampliada' : 'Câmera manual'}
     </button>
   ),
@@ -21,16 +21,22 @@ beforeEach(() => { vi.clearAllMocks(); api.check.mockResolvedValue(true); api.su
 function open() {
   render(<MemoryRouter initialEntries={[`/cadastro-facial#convite=${'a'.repeat(64)}`]}><FaceEnrollment /></MemoryRouter>);
 }
-it('abre a captura sem formulário e salva somente após concordar e concluir', async () => {
+it('conclui sozinho quando todos os ângulos ficam verdes, sem nenhum clique', async () => {
   open();
   const camera = await screen.findByRole('button', { name: 'Câmera automática ampliada' });
   expect(screen.queryByRole('checkbox')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Concordar e concluir/ })).toBeNull();
   expect(api.submit).not.toHaveBeenCalled();
   fireEvent.click(camera);
-  expect(api.submit).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Concordar e concluir cadastro' }));
   await waitFor(() => expect(api.submit).toHaveBeenCalledTimes(1));
   expect(await screen.findByText('Cadastro facial concluído')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Concordar e concluir/ })).toBeNull();
+});
+it('mostra a autorização antes da captura começar', async () => {
+  open();
+  await screen.findByRole('button', { name: 'Câmera automática ampliada' });
+  expect(screen.getByText(/autoriza o uso das medidas do seu rosto/)).toBeInTheDocument();
+  expect(api.submit).not.toHaveBeenCalled();
 });
 it('não abre a câmera para convite inválido', async () => {
   api.check.mockResolvedValue(false);

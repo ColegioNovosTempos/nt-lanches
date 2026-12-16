@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { CheckCircle, ScanFace } from 'lucide-react';
 import { FaceSamples } from '@/components/FaceSamples';
@@ -12,6 +12,7 @@ function EnrollmentForm({ token }: { token: string }) {
   const [samples, setSamples] = useState<number[][]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const autoSaved = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,6 +42,13 @@ function EnrollmentForm({ token }: { token: string }) {
     }
   }
 
+  // Every angle turned green: save on its own, without any extra click.
+  useEffect(() => {
+    if (status !== 'ready' || busy || autoSaved.current || !hasEnoughSamples(samples)) return;
+    autoSaved.current = true;
+    void save();
+  }, [status, busy, samples]);
+
   if (status === 'checking') return <p role="status">Verificando seu link…</p>;
   if (status === 'invalid') return <p role="status">Este link venceu, foi cancelado ou já foi usado. Peça outro ao responsável pelo NT Lanches.</p>;
   if (status === 'error') return (
@@ -59,17 +67,19 @@ function EnrollmentForm({ token }: { token: string }) {
 
   return (
     <div className="space-y-4">
-      <FaceSamples samples={samples} onSamples={setSamples} expanded />
-      {hasEnoughSamples(samples) && (
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={busy} onClick={() => void save()}>{busy ? 'Salvando…' : 'Concordar e concluir cadastro'}</Button>
-          <Button variant="outline" disabled={busy} onClick={() => setSamples([])}>Refazer amostras</Button>
+      <p className="text-xs text-muted-foreground">
+        Ao girar o rosto até o anel ficar verde, você autoriza o uso das medidas do seu rosto para retirar seu lanche. As fotos não ficam no cadastro. A retirada manual continua disponível. Para remover o cadastro facial, fale com o responsável pelo NT Lanches.
+      </p>
+      <FaceSamples samples={samples} onSamples={setSamples} expanded saving={busy} />
+      {message && hasEnoughSamples(samples) && !busy && (
+        <div className="space-y-2">
+          <p role="alert" className="text-sm text-destructive">{message}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => void save()}>Tentar novamente</Button>
+            <Button variant="outline" onClick={() => setSamples([])}>Refazer amostras</Button>
+          </div>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">
-        Ao concordar e concluir, você autoriza o uso das medidas do seu rosto para retirar seu lanche. As fotos não ficam no cadastro. A retirada manual continua disponível. Para remover o cadastro facial, fale com o responsável pelo NT Lanches.
-      </p>
-      {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
     </div>
   );
 }
