@@ -57,42 +57,44 @@ export function FaceEnrollmentDialog({ employee, onClose, checkEmployee }: Props
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !working) onClose(); }}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="flex h-[100dvh] w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:h-auto sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:rounded-2xl sm:border">
+        <DialogHeader className="shrink-0 border-b px-4 py-4 pr-12 text-left sm:px-6">
           <DialogTitle>Cadastro facial</DialogTitle>
-          <DialogDescription>{employee.name} · Matrícula {employee.registration}</DialogDescription>
+          <DialogDescription className="break-words">{employee.name} · Matrícula {employee.registration}</DialogDescription>
         </DialogHeader>
-        <FaceInviteManager employeeId={employee.id} />
-        <p className="text-sm text-muted-foreground">
-          Para cadastrar presencialmente só neste terminal, use a câmera abaixo. A retirada manual continua disponível.
-        </p>
-        <p className="text-sm font-medium">
-          {enrollment.error || (enrollment.enrolled ? 'Rosto cadastrado neste terminal' : 'Rosto ainda não cadastrado neste terminal')}
-        </p>
-        {message && <p role="status" className="text-sm">{message}</p>}
-        {!enrollment.error && (
-          <>
-            <FaceSamples samples={samples} onSamples={setSamples} />
-            {hasEnoughSamples(samples) && (
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => void updateProfile(false)} disabled={working}>
-                  {enrollment.enrolled ? 'Substituir cadastro' : 'Salvar cadastro'}
-                </Button>
-                <Button variant="outline" onClick={() => setSamples([])} disabled={working}>Refazer amostras</Button>
-              </div>
-            )}
-            {enrollment.enrolled && (
-              <div className="space-y-2">
-                {confirmRemove && <p className="text-sm">Remover o cadastro facial desta matrícula neste navegador?</p>}
-                <Button variant={confirmRemove ? 'destructive' : 'outline'} disabled={working}
-                  onClick={() => confirmRemove ? void updateProfile(true) : setConfirmRemove(true)}>
-                  {confirmRemove ? 'Confirmar remoção' : 'Remover cadastro facial'}
-                </Button>
-                {confirmRemove && <Button variant="ghost" disabled={working} onClick={() => setConfirmRemove(false)}>Cancelar</Button>}
-              </div>
-            )}
-          </>
-        )}
+        <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5">
+          <FaceInviteManager employeeId={employee.id} />
+          <p className="text-sm text-muted-foreground">
+            Para cadastrar presencialmente só neste terminal, use a câmera abaixo. A retirada manual continua disponível.
+          </p>
+          <p className="text-sm font-medium">
+            {enrollment.error || (enrollment.enrolled ? 'Rosto cadastrado neste terminal' : 'Rosto ainda não cadastrado neste terminal')}
+          </p>
+          {message && <p role="status" className="text-sm">{message}</p>}
+          {!enrollment.error && (
+            <>
+              <FaceSamples samples={samples} onSamples={setSamples} />
+              {hasEnoughSamples(samples) && (
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => void updateProfile(false)} disabled={working}>
+                    {enrollment.enrolled ? 'Substituir cadastro' : 'Salvar cadastro'}
+                  </Button>
+                  <Button variant="outline" onClick={() => setSamples([])} disabled={working}>Refazer amostras</Button>
+                </div>
+              )}
+              {enrollment.enrolled && (
+                <div className="space-y-2">
+                  {confirmRemove && <p className="text-sm">Remover o cadastro facial desta matrícula neste navegador?</p>}
+                  <Button variant={confirmRemove ? 'destructive' : 'outline'} disabled={working}
+                    onClick={() => confirmRemove ? void updateProfile(true) : setConfirmRemove(true)}>
+                    {confirmRemove ? 'Confirmar remoção' : 'Remover cadastro facial'}
+                  </Button>
+                  {confirmRemove && <Button variant="ghost" disabled={working} onClick={() => setConfirmRemove(false)}>Cancelar</Button>}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );

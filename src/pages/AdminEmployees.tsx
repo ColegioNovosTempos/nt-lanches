@@ -184,21 +184,21 @@ export default function AdminEmployees() {
 
   return (
     <Layout>
-      <div className="space-y-6 pb-20 md:pb-8">
+      <div className="min-w-0 space-y-6 pb-20 md:pb-8">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link to="/admin">
+        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <Link to="/admin" className="shrink-0">
               <Button variant="ghost" size="icon">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
             </Link>
-            <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-primary/10 p-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <div className="shrink-0 rounded-xl bg-primary/10 p-3">
                 <UserCog className="h-6 w-6 text-primary" />
               </div>
-              <div>
-                <h1 className="font-display text-2xl font-bold text-foreground">
+              <div className="min-w-0">
+                <h1 className="font-display text-xl font-bold text-foreground sm:text-2xl">
                   Gerenciar Funcionários
                 </h1>
                 <p className="text-sm text-muted-foreground">
@@ -208,11 +208,11 @@ export default function AdminEmployees() {
             </div>
           </div>
           
-          <div className="flex gap-2">
+          <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             {employees.length > 0 && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive" className="gap-2">
+                  <Button variant="destructive" className="w-full gap-2 sm:w-auto">
                     <Trash2 className="h-4 w-4" />
                     Excluir Todos
                   </Button>
@@ -251,7 +251,7 @@ export default function AdminEmployees() {
             <Button 
               variant="outline"
               onClick={() => { exportEmployeesToPDF(employees, currentUnit || undefined); toast({ title: 'PDF gerado!' }); }}
-              className="gap-2"
+              className="w-full gap-2 sm:w-auto"
             >
               <FileText className="h-4 w-4" />
               PDF
@@ -259,7 +259,7 @@ export default function AdminEmployees() {
             <Button 
               variant="outline"
               onClick={() => { exportEmployeesToExcel(employees, currentUnit || undefined); toast({ title: 'Excel gerado!' }); }}
-              className="gap-2"
+              className="w-full gap-2 sm:w-auto"
             >
               <FileSpreadsheet className="h-4 w-4" />
               Excel
@@ -267,14 +267,14 @@ export default function AdminEmployees() {
             <Button 
               variant="outline"
               onClick={() => setImportDialogOpen(true)}
-              className="gap-2"
+              className="w-full gap-2 sm:w-auto"
             >
               <Upload className="h-4 w-4" />
               Importar
             </Button>
             <Button 
               onClick={() => setAddDialogOpen(true)}
-              className="gradient-primary text-primary-foreground shadow-button gap-2"
+              className="col-span-2 w-full gradient-primary text-primary-foreground shadow-button gap-2 sm:w-auto"
             >
               <Plus className="h-4 w-4" />
               Novo Funcionário

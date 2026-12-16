@@ -18,15 +18,32 @@ type Props = {
   expanded?: boolean;
 };
 
+function cameraErrorName(error: unknown) {
+  return error && typeof error === 'object' && 'name' in error ? String(error.name) : '';
+}
+
 function cameraError(error: unknown) {
-  if (error instanceof Error) {
-    switch (error.name) {
-      case 'NotAllowedError': return 'Permita o acesso à câmera no navegador e tente novamente.';
-      case 'NotFoundError': return 'Nenhuma câmera foi encontrada neste dispositivo.';
-      case 'NotReadableError': return 'A câmera está ocupada ou indisponível. Feche outros aplicativos e tente novamente.';
-    }
+  switch (cameraErrorName(error)) {
+    case 'NotAllowedError':
+    case 'SecurityError': return 'Permita o acesso à câmera no navegador e tente novamente.';
+    case 'NotFoundError': return 'Nenhuma câmera foi encontrada neste dispositivo.';
+    case 'NotReadableError':
+    case 'AbortError': return 'A câmera está ocupada ou indisponível. Feche outros aplicativos e tente novamente.';
   }
   return 'Não foi possível abrir a câmera. Confira a conexão do dispositivo e tente novamente.';
+}
+
+async function requestCamera() {
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
+    });
+  } catch (error) {
+    // Some mobile browsers reject otherwise valid optional constraints.
+    if (!['OverconstrainedError', 'TypeError'].includes(cameraErrorName(error))) throw error;
+    return navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+  }
 }
 
 export function FaceCamera({ startAutomatically = false, pauseMessage, onDescriptor, onMiss, instruction, scanInterval = 350, overlay, expanded = false }: Props) {
@@ -51,7 +68,10 @@ export function FaceCamera({ startAutomatically = false, pauseMessage, onDescrip
     function stop() {
       clearTimeout(timer);
       stream?.getTracks().forEach(track => track.stop());
-      if (video.srcObject === stream) video.srcObject = null;
+      if (video.srcObject === stream) {
+        video.pause();
+        video.srcObject = null;
+      }
     }
 
     function fail(message: string) {
@@ -111,10 +131,7 @@ export function FaceCamera({ startAutomatically = false, pauseMessage, onDescrip
       if (cancelled) return;
       setStatus('Aguardando acesso à câmera…');
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
-        });
+        stream = await requestCamera();
         if (cancelled) {
           stop();
           return;
@@ -132,7 +149,8 @@ export function FaceCamera({ startAutomatically = false, pauseMessage, onDescrip
       }
     }
 
-    cameraQueue = cameraQueue.then(() => cancelled ? undefined : start());
+    const run = () => cancelled ? undefined : start();
+    cameraQueue = cameraQueue.then(run, run);
     return () => {
       cancelled = true;
       controller.abort();
@@ -178,9 +196,9 @@ export function FaceCamera({ startAutomatically = false, pauseMessage, onDescrip
         )}
       </div>
       {(!startAutomatically || !enabled) && (
-        <Button type="button" variant={enabled ? 'outline' : 'default'} onClick={toggleCamera} className="w-full gap-2">
+        <Button type="button" variant={enabled ? 'outline' : 'default'} onClick={toggleCamera} className="h-12 w-full gap-2 text-base sm:h-10 sm:text-sm">
           <Camera className="h-4 w-4" />
-          {enabled ? 'Fechar câmera' : 'Abrir câmera'}
+          {enabled ? (ready ? 'Fechar câmera' : 'Abrindo câmera…') : 'Abrir câmera'}
         </Button>
       )}
     </div>
