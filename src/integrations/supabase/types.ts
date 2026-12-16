@@ -20,6 +20,7 @@ export type Database = {
           expires_at: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -38,6 +39,7 @@ export type Database = {
           id: number
           numero: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -65,6 +67,7 @@ export type Database = {
           special_schedule_start: string | null
           unit: string
         }
+        ComputedFields: never
         Insert: {
           allowed_periods?: string[]
           can_withdraw?: boolean
@@ -107,6 +110,7 @@ export type Database = {
           morning_start: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_pin: string
           afternoon_end?: string
@@ -143,6 +147,7 @@ export type Database = {
           period: string
           unit: string
         }
+        ComputedFields: never
         Insert: {
           date?: string
           employee_id: string
@@ -174,8 +179,8 @@ export type Database = {
     Functions: {
       admin_change_pin: { Args: { new_pin: string }; Returns: undefined }
       admin_login: { Args: { pin: string }; Returns: Json }
-      admin_logout: { Args: never; Returns: undefined }
-      has_admin_session: { Args: never; Returns: boolean }
+      admin_logout: { Args: Record<PropertyKey, never>; Returns: undefined }
+      has_admin_session: { Args: Record<PropertyKey, never>; Returns: boolean }
       withdrawal_date: { Args: { ts: string }; Returns: string }
     }
     Enums: {
