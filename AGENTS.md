@@ -15,3 +15,4 @@
 - Require consecutive face matches and revalidate withdrawal permissions before saving; facial origin must never also be manual, because reports distinguish each source.
 - Keep remote enrollment descriptors in the private schema with expiring invite and terminal proofs; retain explicitly requested local-terminal enrollment separately, because biometric data must not become publicly readable.
 - Guide facial capture through stable front/left/right poses and optional vertical poses; compare each descriptor with the frontal sample, because movement must not mix people or corrupt enrollment.
+- Keep released employees in a unique queue over the live scanner and confirm only the first entry with freshly read eligibility and same-day withdrawals, because continuous QR/face/manual reads must not replace the camera or save stale or duplicate releases.

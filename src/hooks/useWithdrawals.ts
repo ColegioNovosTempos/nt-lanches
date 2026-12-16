@@ -167,6 +167,25 @@ export function useWithdrawals() {
     return 'created';
   }, [currentUnit, fetchWithdrawals]);
 
+  const getTodayWithdrawals = useCallback(async (employeeId: string, unit: string): Promise<Withdrawal[]> => {
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayEnd.getDate() + 1);
+
+    const { data, error } = await supabase
+      .from('withdrawals')
+      .select('*')
+      .eq('employee_id', employeeId)
+      .eq('unit', unit)
+      .gte('date', dayStart.toISOString())
+      .lt('date', dayEnd.toISOString())
+      .order('date', { ascending: false });
+
+    if (error) throw error;
+    return (data || []).map(mapDbToWithdrawal);
+  }, []);
+
   const deleteWithdrawal = useCallback(async (id: string) => {
     await requireAdminSession();
     if (!currentUnit) throw new Error('Selecione uma unidade.');
@@ -254,5 +273,5 @@ export function useWithdrawals() {
     return mapped;
   }, [currentUnit]);
 
-  return { withdrawals: withdrawals.filter(w => w.unit === currentUnit), loading, addWithdrawal, deleteWithdrawal, deleteAllWithdrawals, deleteByEmployeeId, refetch: fetchWithdrawals, fetchWithdrawalsForExport };
+  return { withdrawals: withdrawals.filter(w => w.unit === currentUnit), loading, addWithdrawal, getTodayWithdrawals, deleteWithdrawal, deleteAllWithdrawals, deleteByEmployeeId, refetch: fetchWithdrawals, fetchWithdrawalsForExport };
 }

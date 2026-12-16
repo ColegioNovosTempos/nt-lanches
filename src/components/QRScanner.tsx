@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 import { motion } from 'framer-motion';
 import { Camera, CameraOff } from 'lucide-react';
@@ -10,6 +10,8 @@ interface QRScannerProps {
   isActive: boolean;
   /** Receives the live camera video so facial recognition can share the same camera. */
   onVideo?: (video: HTMLVideoElement | null) => void;
+  /** Temporary status shown over the video without unmounting the reader. */
+  overlay?: ReactNode;
 }
 
 const SCAN_COOLDOWN_MS = 5000;
@@ -66,7 +68,7 @@ function isPermissionError(error: unknown): boolean {
   return ['NotAllowedError', 'SecurityError'].includes(getCameraErrorName(error));
 }
 
-export function QRScanner({ onScan, onRawScan, isActive, onVideo }: QRScannerProps) {
+export function QRScanner({ onScan, onRawScan, isActive, onVideo, overlay }: QRScannerProps) {
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
@@ -283,6 +285,7 @@ export function QRScanner({ onScan, onRawScan, isActive, onVideo }: QRScannerPro
         className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden bg-secondary"
       >
         <div id="qr-reader" className="w-full h-full" />
+        {overlay}
         
         {!isScanning && !error && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
