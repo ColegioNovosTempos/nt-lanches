@@ -215,6 +215,22 @@ it('faz apenas uma confirmação quando o botão é pressionado repetidamente', 
   expect(screen.getByText('Retirada registrada!')).toBeInTheDocument();
 });
 
+it('remove da fila quando o banco rejeita um bloqueio no instante da gravação', async () => {
+  vi.useFakeTimers();
+  state.currentPermission = true;
+  state.insert.mockRejectedValueOnce({ message: 'Este funcionário está bloqueado para retiradas.' });
+  render(<Scanner />);
+  fireEvent.click(screen.getByRole('button', { name: 'Simular QR' }));
+  act(() => { vi.advanceTimersByTime(3000); });
+  fireEvent.click(screen.getByRole('button', { name: 'Simular segundo QR' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Completo' }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirmar' })); });
+
+  expect(screen.getByText('Este funcionário está bloqueado para retiradas.')).toBeInTheDocument();
+  expect(screen.getByText('Segundo Funcionário')).toBeInTheDocument();
+  expect(screen.queryByText('Não foi possível salvar a retirada. Tente novamente.')).toBeNull();
+});
+
 it('usa as retiradas recém-lidas do banco ao confirmar', async () => {
   state.currentPermission = true;
   render(<Scanner />);

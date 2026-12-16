@@ -371,7 +371,11 @@ export default function Scanner() {
       showNotice({ variant: 'success', title: 'Retirada registrada!', name: employee.name });
     } catch (error) {
       if (activeUnitRef.current !== unit) return;
-      const message = error instanceof Error ? error.message : '';
+      const message = error instanceof Error
+        ? error.message
+        : error && typeof error === 'object' && 'message' in error
+          ? String(error.message)
+          : '';
       if (message === 'Este funcionário está bloqueado para retiradas.') {
         removeFromQueue(entry.employee.id);
         showBlocked(message);
