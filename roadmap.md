@@ -28,4 +28,4 @@
 - [x] Abrir convites válidos diretamente na câmera ampliada, com instruções acima e autorização no botão final, sem formulário inicial; 69 testes aprovados, câmera simulada conferida no computador/celular, convites inválidos recusados e revisão sem achados. Validação com rosto real depende do aparelho do usuário.
 
 # Conclusão automática do cadastro facial
-- [ ] Concluir o cadastro sozinho quando todos os ângulos ficarem verdes, mostrando "Cadastro facial concluído" sem nenhum clique; autorização exibida acima da câmera antes da captura.
+- [x] Concluir o cadastro sozinho quando todos os ângulos ficarem verdes, mostrando "Cadastro facial concluído" sem nenhum clique; autorização exibida acima da câmera antes da captura. 73 testes aprovados, build OK e página conferida no navegador sem botão de confirmação.
