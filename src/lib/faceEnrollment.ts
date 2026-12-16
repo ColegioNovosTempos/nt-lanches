@@ -78,7 +78,7 @@ async function revokeFaceTerminal(token: string) {
 
 export async function connectFaceTerminal() {
   const previous = readFaceTerminal();
-  const { data, error } = await adminSupabase.rpc('face_create_terminal');
+  const { data, error } = await supabase.rpc('face_create_terminal');
   if (error) throw errorMessage(error, 'Não foi possível ativar o reconhecimento remoto.');
   if (!isTerminal(data)) throw new Error('Resposta inválida ao ativar o terminal.');
   try {

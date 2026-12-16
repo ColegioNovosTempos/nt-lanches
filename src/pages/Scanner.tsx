@@ -78,7 +78,7 @@ export default function Scanner() {
 
   const { employees, loading, refetch, getEmployeeById } = useEmployees();
   const { withdrawals, addWithdrawal, getTodayWithdrawals } = useWithdrawals();
-  const { settings, isAdmin } = useAdmin();
+  const { settings } = useAdmin();
   const { currentUnit } = useUnit();
 
   const queueRef = useRef<QueueEntry[]>([]);
@@ -226,10 +226,9 @@ export default function Scanner() {
   const [cameraVideo, setCameraVideo] = useState<HTMLVideoElement | null>(null);
   const [terminal, setTerminal] = useState(readFaceTerminal);
 
-  // Cadastros por link são sempre aceitos: quando um administrador está autorizado neste
-  // navegador, o terminal pega a própria comprovação sozinho, sem nenhum botão.
+  // Cadastros por link são sempre aceitos: o aparelho pega a própria comprovação sozinho,
+  // sem botão e sem precisar de administrador autorizado neste navegador.
   useEffect(() => {
-    if (!isAdmin) return;
     const current = readFaceTerminal();
     if (current && Date.parse(current.expiresAt) - Date.now() > RENEW_BEFORE_MS) return;
     let cancelled = false;
@@ -237,7 +236,7 @@ export default function Scanner() {
       .then(next => { if (!cancelled) setTerminal(next); })
       .catch(() => { /* Sem comprovação o leitor segue usando os cadastros locais. */ });
     return () => { cancelled = true; };
-  }, [isAdmin]);
+  }, []);
   const lastFace = useRef<string | null>(null);
   const sharedVideo = useRef<HTMLVideoElement | null>(null);
   const handleCameraVideo = useCallback((video: HTMLVideoElement | null) => {
