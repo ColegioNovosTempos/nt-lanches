@@ -14,12 +14,14 @@ import { useUnit } from '@/contexts/UnitContext';
 import { findEmployeeByQR } from '@/lib/qrMatching';
 import { useFaceReader } from '@/hooks/useFaceReader';
 import { findFaceMatch, readFaceProfiles } from '@/lib/faceProfiles';
-import { connectFaceTerminal, disconnectFaceTerminal, findRemoteFace, readFaceTerminal } from '@/lib/faceEnrollment';
+import { connectFaceTerminal, findRemoteFace, readFaceTerminal } from '@/lib/faceEnrollment';
 import { Employee, MealType, Period, Withdrawal } from '@/types';
 import { isToday } from 'date-fns';
 
 const UNIVERSAL_QR_PATTERNS = ['UNIVERSAL', 'NOVOS TEMPOS', 'MANUAL', 'NT LANCHES', 'NT LANCHONETE'];
 const MESSAGE_DURATION_MS = 3000;
+/** Renew the terminal proof while it still has a week of validity left. */
+const RENEW_BEFORE_MS = 7 * 24 * 60 * 60 * 1000;
 
 type QueueEntry = {
   employee: Employee;
@@ -223,8 +225,19 @@ export default function Scanner() {
 
   const [cameraVideo, setCameraVideo] = useState<HTMLVideoElement | null>(null);
   const [terminal, setTerminal] = useState(readFaceTerminal);
-  const [terminalBusy, setTerminalBusy] = useState(false);
-  const [terminalMessage, setTerminalMessage] = useState('');
+
+  // Cadastros por link são sempre aceitos: quando um administrador está autorizado neste
+  // navegador, o terminal pega a própria comprovação sozinho, sem nenhum botão.
+  useEffect(() => {
+    if (!isAdmin) return;
+    const current = readFaceTerminal();
+    if (current && Date.parse(current.expiresAt) - Date.now() > RENEW_BEFORE_MS) return;
+    let cancelled = false;
+    void connectFaceTerminal()
+      .then(next => { if (!cancelled) setTerminal(next); })
+      .catch(() => { /* Sem comprovação o leitor segue usando os cadastros locais. */ });
+    return () => { cancelled = true; };
+  }, [isAdmin]);
   const lastFace = useRef<string | null>(null);
   const sharedVideo = useRef<HTMLVideoElement | null>(null);
   const handleCameraVideo = useCallback((video: HTMLVideoElement | null) => {
@@ -281,27 +294,6 @@ export default function Scanner() {
     }),
     onMiss: () => { lastFace.current = null; },
   });
-
-  async function updateTerminal(disconnect: boolean) {
-    if (terminalBusy) return;
-    setTerminalBusy(true);
-    setTerminalMessage('');
-    try {
-      if (disconnect && terminal) {
-        await disconnectFaceTerminal(terminal);
-        setTerminal(null);
-        setTerminalMessage('Reconhecimento local ativado.');
-      } else {
-        setTerminal(await connectFaceTerminal());
-        setTerminalMessage('Reconhecimento por cadastro via link ativado.');
-      }
-      lastFace.current = null;
-    } catch (error) {
-      setTerminalMessage(error instanceof Error ? error.message : 'Não foi possível atualizar o terminal.');
-    } finally {
-      setTerminalBusy(false);
-    }
-  }
 
   useEffect(() => {
     queueRef.current = [];
@@ -448,25 +440,6 @@ export default function Scanner() {
             <ScanFace aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
             {faceStatus || 'Mostre o QR Code ou olhe para a câmera.'}
           </p>
-
-          {isAdmin && (
-            <div className="space-y-2 rounded-xl border p-3">
-              <p className="text-sm">
-                {terminal ? 'Reconhecimento facial usando cadastros feitos por link.' : 'Ative este terminal para reconhecer rostos cadastrados por link.'}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" disabled={terminalBusy} onClick={() => void updateTerminal(false)}>
-                  {terminal ? 'Renovar ativação remota' : 'Ativar cadastros por link'}
-                </Button>
-                {terminal && (
-                  <Button variant="ghost" size="sm" disabled={terminalBusy} onClick={() => void updateTerminal(true)}>
-                    Voltar aos cadastros locais
-                  </Button>
-                )}
-              </div>
-              {terminalMessage && <p role="status" className="text-sm">{terminalMessage}</p>}
-            </div>
-          )}
 
           {manualEntryOpen ? (
             <ManualEntryScreen

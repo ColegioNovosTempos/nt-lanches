@@ -29,3 +29,7 @@
 
 # Conclusão automática do cadastro facial
 - [x] Concluir o cadastro sozinho quando todos os ângulos ficarem verdes, mostrando "Cadastro facial concluído" sem nenhum clique; autorização exibida acima da câmera antes da captura. 73 testes aprovados, build OK e página conferida no navegador sem botão de confirmação.
+
+# Cadastros por link sempre aceitos
+- [x] Remover o bloco com texto e botões de ativação da tela do leitor; o aparelho se ativa sozinho quando um administrador está autorizado naquele navegador. 4 testes novos aprovados.
+- [ ] Confirmar com o usuário se qualquer aparelho deve poder ativar sozinho, sem PIN — depende da resposta sobre o risco de qualquer navegador consultar os cadastros faciais.
