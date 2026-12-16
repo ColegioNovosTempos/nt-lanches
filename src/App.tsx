@@ -15,6 +15,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import EmployeeQRCodes from "./pages/EmployeeQRCodes";
 import QRDiagnostics from "./pages/QRDiagnostics";
 import NotFound from "./pages/NotFound";
+import FaceEnrollment from "./pages/FaceEnrollment";
 
 const queryClient = new QueryClient();
 
@@ -29,6 +30,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Scanner />} />
             <Route path="/scanner" element={<Scanner />} />
+            <Route path="/cadastro-facial" element={<FaceEnrollment />} />
             <Route path="/history" element={<History />} />
             <Route 
               path="/admin" 

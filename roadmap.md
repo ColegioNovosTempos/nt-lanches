@@ -15,3 +15,9 @@
 - [x] Corrigir e verificar a reativação após falha no celular, preservando os históricos (23 testes aprovados; botão abriu vídeo ao vivo com câmera simulada após falha).
 - [x] Corrigir a seleção de câmera e as tentativas alternativas sem alterar históricos.
 - [x] Testar abertura, permissões, leitura e recuperação do leitor (20 testes aprovados; câmera simulada abriu, leu e reabriu sem erros).
+# Atualização facial do ZIP
+
+- [x] Aplicar funções privadas de cadastro facial e origem Facial sem alterar históricos; consultas e telas confirmaram 5.801 registros em Betim e 12.468 em Contagem.
+- [x] Integrar QR e rosto na mesma câmera, cadastro guiado e convites por link; modelos carregados e câmera simulada conferida nas duas unidades.
+- [x] Verificar testes, telas e revisão: 62 testes aprovados, build OK e revisão sem achados. Cadastro guiado conferido com convite simulado; acessos sem autorização recusados.
+- [ ] Validar reconhecimento facial em aparelho real e geração/ativação com PIN real — depende de administrador e pessoa cadastrada; não foram criadas amostras nem retiradas de teste.

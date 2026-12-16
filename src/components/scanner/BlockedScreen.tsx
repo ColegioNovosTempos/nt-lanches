@@ -93,7 +93,7 @@ export function BlockedScreen({
           variant="outline"
           className="w-full h-14 text-lg border-2"
         >
-          Entendi
+          Voltar ao Scanner
         </Button>
       </motion.div>
     </motion.div>

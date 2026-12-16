@@ -28,7 +28,13 @@ export interface Withdrawal {
   period: Period;
   date: Date;
   isManual?: boolean;
+  isFacial?: boolean;
   unit?: string;
+}
+
+export function getWithdrawalSource(withdrawal: Pick<Withdrawal, 'isManual' | 'isFacial'>): string {
+  if (withdrawal.isManual) return 'Manual';
+  return withdrawal.isFacial ? 'Facial' : 'QR Code';
 }
 
 export interface DailyStats {

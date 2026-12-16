@@ -15,6 +15,7 @@ function mapDbToWithdrawal(row: any): Withdrawal {
     period: row.period as Period,
     date: new Date(row.date),
     isManual: row.is_manual || false,
+    isFacial: row.is_facial === true,
     unit: row.unit || 'Betim',
   };
 }
@@ -151,6 +152,7 @@ export function useWithdrawals() {
       period: w.period,
       date: dateStr,
       is_manual: w.isManual || false,
+      ...(w.isFacial ? { is_facial: true } : {}),
       unit,
     });
     if (error) {
@@ -196,6 +198,7 @@ export function useWithdrawals() {
     mealType?: MealType | 'all';
     period?: Period | 'all';
     isManual?: boolean | 'all';
+    isFacial?: boolean;
     department?: string | 'all';
     search?: string;
   }): Promise<Withdrawal[]> => {
@@ -241,6 +244,9 @@ export function useWithdrawals() {
     }
 
     let mapped = (await attachDepartments(allData)).map(mapDbToWithdrawal);
+    if (typeof filters.isFacial === 'boolean') {
+      mapped = mapped.filter(w => w.isFacial === filters.isFacial);
+    }
     // Department is on the joined table — filter client-side after fetching.
     if (filters.department && filters.department !== 'all') {
       mapped = mapped.filter(w => (w.employeeDepartment || 'Sem departamento') === filters.department);

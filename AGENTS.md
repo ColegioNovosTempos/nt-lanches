@@ -11,3 +11,7 @@
 - Apply confirmed employee updates immediately in local state, refresh visible readers without restarting the camera, and re-read eligibility before confirmation; enforce can_withdraw in a database insertion trigger because cached selections must never bypass an administrative block.
 - Invalidate older employee reads after mutations and remove confirmed deletions locally; only send withdrawal permission from the edit form when explicitly changed, because stale reads and edit drafts must not restore deleted employees or unblock them.
 - Retain withdrawal identity snapshots independently of employee records and validate employee existence on new inserts, because permanent employee deletion must preserve historical reports.
+- Run facial recognition on the QR reader’s published video, never a second scanner camera; cancel stale recognition across camera and unit changes to prevent misattribution.
+- Require consecutive face matches and revalidate withdrawal permissions before saving; facial origin must never also be manual, because reports distinguish each source.
+- Keep remote enrollment descriptors in the private schema with expiring invite and terminal proofs; retain explicitly requested local-terminal enrollment separately, because biometric data must not become publicly readable.
+- Guide facial capture through stable front/left/right poses and optional vertical poses; compare each descriptor with the frontal sample, because movement must not mix people or corrupt enrollment.

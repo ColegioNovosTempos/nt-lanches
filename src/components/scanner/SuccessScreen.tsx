@@ -128,7 +128,7 @@ export function SuccessScreen({
           size="lg" 
           className="w-full h-14 text-lg gradient-primary text-primary-foreground shadow-button"
         >
-          Próximo Funcionário
+          Voltar ao Scanner
         </Button>
       </motion.div>
     </motion.div>

@@ -94,10 +94,10 @@ export function WithdrawalTable({ withdrawals, onDelete, showDelete = false }: W
                 <TableCell className="font-medium">
                   <div className="flex items-center gap-1.5">
                     {withdrawal.employeeName}
-                    {withdrawal.isManual && (
+                    {(withdrawal.isManual || withdrawal.isFacial) && (
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-medium text-accent-foreground">
-                        <UserSearch className="h-2.5 w-2.5" />
-                        Manual
+                        {withdrawal.isManual && <UserSearch className="h-2.5 w-2.5" />}
+                        {withdrawal.isManual ? 'Manual' : 'Facial'}
                       </span>
                     )}
                   </div>

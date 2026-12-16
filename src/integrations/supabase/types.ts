@@ -142,6 +142,7 @@ export type Database = {
           employee_name: string
           employee_registration: string
           id: string
+          is_facial: boolean
           is_manual: boolean
           meal_type: string
           period: string
@@ -154,6 +155,7 @@ export type Database = {
           employee_name: string
           employee_registration: string
           id?: string
+          is_facial?: boolean
           is_manual?: boolean
           meal_type: string
           period: string
@@ -165,6 +167,7 @@ export type Database = {
           employee_name?: string
           employee_registration?: string
           id?: string
+          is_facial?: boolean
           is_manual?: boolean
           meal_type?: string
           period?: string
@@ -180,6 +183,33 @@ export type Database = {
       admin_change_pin: { Args: { new_pin: string }; Returns: undefined }
       admin_login: { Args: { pin: string }; Returns: Json }
       admin_logout: { Args: Record<PropertyKey, never>; Returns: undefined }
+      face_check_invite: { Args: { invite_token: string }; Returns: boolean }
+      face_create_terminal: { Args: Record<PropertyKey, never>; Returns: Json }
+      face_manage_enrollment: {
+        Args: { operation: string; target_employee: string }
+        Returns: Json
+      }
+      face_match_terminal: {
+        Args: { probe: number[]; terminal_token: string }
+        Returns: string
+      }
+      face_revoke_terminal: {
+        Args: { terminal_token: string }
+        Returns: undefined
+      }
+      face_submit_enrollment: {
+        Args: {
+          front_sample: number[]
+          invite_token: string
+          left_sample: number[]
+          right_sample: number[]
+        }
+        Returns: undefined
+      }
+      face_submit_enrollment_samples: {
+        Args: { invite_token: string; samples: Json }
+        Returns: undefined
+      }
       has_admin_session: { Args: Record<PropertyKey, never>; Returns: boolean }
       withdrawal_date: { Args: { ts: string }; Returns: string }
     }

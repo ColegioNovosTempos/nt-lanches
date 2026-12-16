@@ -14,7 +14,8 @@ import {
   Trash2,
   Upload,
   FileSpreadsheet,
-  FileText
+  FileText,
+  ScanFace
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
@@ -50,13 +51,16 @@ import { ImportEmployeesDialog } from '@/components/ImportEmployeesDialog';
 import { exportEmployeesToPDF, exportEmployeesToExcel } from '@/lib/exportUtils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useUnit } from '@/contexts/UnitContext';
+import { FaceEnrollmentDialog } from '@/components/FaceEnrollmentDialog';
+import { removeAllFaceProfiles, removeFaceProfile } from '@/lib/faceProfiles';
 
 export default function AdminEmployees() {
-  const { employees, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees } = useEmployees();
+  const { employees, addEmployee, updateEmployee, deleteEmployee, deleteAllEmployees, importEmployees, getEmployeeById } = useEmployees();
   const { currentUnit } = useUnit();
   
   const [searchTerm, setSearchTerm] = useState('');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+  const [faceEmployee, setFaceEmployee] = useState<Employee | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [permissionEdited, setPermissionEdited] = useState(false);
   const [savingEmployeeIds, setSavingEmployeeIds] = useState<string[]>([]);
@@ -109,6 +113,11 @@ export default function AdminEmployees() {
     setSavingEmployeeIds(ids => [...ids, id]);
     try {
       await deleteEmployee(id);
+      try {
+        removeFaceProfile(id);
+      } catch {
+        toast({ title: 'Cadastro facial local pendente', description: 'Limpe os dados do site neste navegador para apagar a amostra.', variant: 'destructive' });
+      }
       toast({ title: 'Funcionário removido', description: `${employee.name} foi excluído permanentemente. Históricos preservados.` });
     } catch (error) {
       toast({ title: 'Não foi possível excluir', description: error instanceof Error ? error.message : 'Tente novamente.', variant: 'destructive' });
@@ -221,6 +230,11 @@ export default function AdminEmployees() {
                       onClick={async () => {
                         try {
                           await deleteAllEmployees();
+                          try {
+                            removeAllFaceProfiles();
+                          } catch {
+                            toast({ title: 'Cadastros faciais locais pendentes', description: 'Limpe os dados do site neste navegador para apagar as amostras.', variant: 'destructive' });
+                          }
                           toast({ title: 'Todos os funcionários removidos', description: 'Históricos preservados.' });
                         } catch (error) {
                           toast({ title: 'Não foi possível excluir', description: error instanceof Error ? error.message : 'Tente novamente.', variant: 'destructive' });
@@ -326,7 +340,7 @@ export default function AdminEmployees() {
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <div className="flex items-center gap-2">
                         <Switch
                           checked={employee.canWithdraw}
@@ -339,6 +353,12 @@ export default function AdminEmployees() {
                         </span>
                       </div>
                       
+                      <Button variant="outline" size="sm" onClick={() => setFaceEmployee(employee)}
+                        disabled={savingEmployeeIds.includes(employee.id)} aria-label={`Cadastro facial de ${employee.name}`}>
+                        <ScanFace className="h-4 w-4 mr-1" />
+                        Face
+                      </Button>
+
                       <Button
                         variant="outline"
                         size="sm"
@@ -616,6 +636,11 @@ export default function AdminEmployees() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {faceEmployee && (
+          <FaceEnrollmentDialog key={faceEmployee.id} employee={faceEmployee}
+            onClose={() => setFaceEmployee(null)} checkEmployee={getEmployeeById} />
+        )}
 
         {/* Import Dialog */}
         <ImportEmployeesDialog

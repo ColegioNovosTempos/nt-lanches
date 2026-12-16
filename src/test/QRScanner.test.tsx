@@ -38,6 +38,16 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('Camera compatibility', () => {
+  it('shares the live QR video and clears it on shutdown without opening a second camera', async () => {
+    const onVideo = vi.fn();
+    const { rerender } = render(<QRScanner isActive onScan={vi.fn()} onVideo={onVideo} />);
+    await waitFor(() => expect(onVideo).toHaveBeenCalledWith(expect.any(HTMLVideoElement)));
+    expect(camera.start).toHaveBeenCalledTimes(1);
+    onVideo.mockClear();
+    rerender(<QRScanner isActive={false} onScan={vi.fn()} onVideo={onVideo} />);
+    await waitFor(() => expect(onVideo).toHaveBeenCalledWith(null));
+    expect(camera.start).toHaveBeenCalledTimes(1);
+  });
   it('waits for the previous terminal camera to stop before opening another mount', async () => {
     let finishStop: (() => void) | undefined;
     camera.stop.mockImplementationOnce(() => new Promise<void>(resolve => { finishStop = resolve; }));

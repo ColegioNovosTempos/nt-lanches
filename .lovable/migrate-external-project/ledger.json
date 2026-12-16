@@ -1,0 +1,48 @@
+{
+  "scope": "In-place update from the user's ZIP; preserve the existing external Supabase connection, accounts, QR features and both unit histories.",
+  "capabilities": [
+    {
+      "capability": "QR and facial shared camera",
+      "source": "uploaded ZIP",
+      "outcome": "import",
+      "status": "verified",
+      "next_action": "Imported and checked with tests, real model loading, fake camera and unauthorized RPC checks; guided form used simulated invite validity without submission."
+    },
+    {
+      "capability": "Guided facial enrollment and invitation links",
+      "source": "uploaded ZIP",
+      "outcome": "import",
+      "status": "verified",
+      "next_action": "Imported and checked with tests, real model loading, fake camera and unauthorized RPC checks; guided form used simulated invite validity without submission."
+    },
+    {
+      "capability": "Private facial schema and withdrawal source",
+      "source": "uploaded SQL",
+      "outcome": "add",
+      "status": "verified",
+      "next_action": "Imported and checked with tests, real model loading, fake camera and unauthorized RPC checks; guided form used simulated invite validity without submission."
+    },
+    {
+      "capability": "Records, auth identities, authorization, external providers",
+      "source": "existing project",
+      "outcome": "preserve",
+      "status": "unchanged",
+      "next_action": "Preserved; history UI verified 5801 Betim and 12468 Contagem withdrawals."
+    },
+    {
+      "capability": "Public enrollment endpoint and model bytes",
+      "source": "uploaded ZIP",
+      "outcome": "import",
+      "status": "verified",
+      "next_action": "Imported and checked with tests, real model loading, fake camera and unauthorized RPC checks; guided form used simulated invite validity without submission."
+    },
+    {
+      "capability": "Verification",
+      "source": "tests and running preview",
+      "outcome": "verify",
+      "status": "partially_verified",
+      "next_action": "62 tests passed, build OK, clean independent review. Physical facial accuracy and real PIN invite/terminal activation await administrator and enrolled person."
+    }
+  ],
+  "security_review": "Public facial RPCs intentionally validate admin PIN session, invite or terminal bearer proof; private tables have no public grants or read policies. Linter flags intentional callable security-definer RPCs; existing unrelated warnings unchanged."
+}

@@ -8,6 +8,8 @@ interface QRScannerProps {
   onScan: (result: string) => void;
   onRawScan?: (result: string) => void;
   isActive: boolean;
+  /** Receives the live camera video so facial recognition can share the same camera. */
+  onVideo?: (video: HTMLVideoElement | null) => void;
 }
 
 const SCAN_COOLDOWN_MS = 5000;
@@ -64,7 +66,7 @@ function isPermissionError(error: unknown): boolean {
   return ['NotAllowedError', 'SecurityError'].includes(getCameraErrorName(error));
 }
 
-export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
+export function QRScanner({ onScan, onRawScan, isActive, onVideo }: QRScannerProps) {
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
@@ -77,8 +79,8 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
   const generationRef = useRef(0);
   const retryCountRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
-  const callbacksRef = useRef({ onScan, onRawScan });
-  callbacksRef.current = { onScan, onRawScan };
+  const callbacksRef = useRef({ onScan, onRawScan, onVideo });
+  callbacksRef.current = { onScan, onRawScan, onVideo };
 
   const clearRetry = useCallback(() => {
     if (retryTimerRef.current !== null) {
@@ -90,6 +92,7 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
   const disposeScanner = useCallback(async () => {
     const scanner = scannerRef.current;
     scannerRef.current = null;
+    callbacksRef.current.onVideo?.(null);
     // Keep access to detached video elements while asynchronous shutdown finishes.
     const videos = Array.from(readerElementRef.current?.querySelectorAll('video') ?? []);
     const streams = videos.map(video => video.srcObject).filter((stream): stream is MediaStream => stream instanceof MediaStream);
@@ -222,6 +225,7 @@ export function QRScanner({ onScan, onRawScan, isActive }: QRScannerProps) {
         setError(null);
 
         const video = containerRef.current.querySelector('video');
+        callbacksRef.current.onVideo?.(video);
         const stream = video?.srcObject instanceof MediaStream ? video.srcObject : null;
         stream?.getVideoTracks().forEach(track => {
           track.addEventListener('ended', () => {

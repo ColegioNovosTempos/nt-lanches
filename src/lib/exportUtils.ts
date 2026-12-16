@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import ExcelJS from 'exceljs';
 import { Withdrawal, MealType, Period, Employee } from '@/types';
+import { getWithdrawalSource } from '@/types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -36,7 +37,7 @@ export function createWithdrawalPDF(withdrawals: Withdrawal[], title: string = '
     w.employeeDepartment || '-',
     mealTypeLabels[w.mealType],
     periodLabels[w.period] || w.period,
-    w.isManual ? 'Manual' : 'QR Code',
+    getWithdrawalSource(w),
     format(new Date(w.date), 'dd/MM/yyyy'),
     format(new Date(w.date), 'HH:mm'),
   ]);
@@ -70,7 +71,8 @@ export function createWithdrawalPDF(withdrawals: Withdrawal[], title: string = '
   });
 
   const manualCount = withdrawals.filter(w => w.isManual).length;
-  const qrCount = withdrawals.length - manualCount;
+  const facialCount = withdrawals.filter(w => w.isFacial).length;
+  const qrCount = withdrawals.length - manualCount - facialCount;
   // Keep the complete general summary together; AutoTable moves it to a new
   // page when the remaining space after the withdrawals is insufficient.
   autoTable(doc, {
@@ -84,7 +86,7 @@ export function createWithdrawalPDF(withdrawals: Withdrawal[], title: string = '
       `Total de retiradas: ${stats.total}`,
       `Bebidas: ${stats.bebida}  |  Comestíveis: ${stats.comestivel}  |  Completos: ${stats.completo}`,
       `Manhã: ${stats.morning}  |  Tarde: ${stats.afternoon}`,
-      `Via QR Code: ${qrCount}  |  Entrada Manual: ${manualCount}`,
+      `Facial: ${facialCount}  |  QR Code: ${qrCount}  |  Entrada Manual: ${manualCount}`,
     ].join('\n')]],
     styles: { fontSize: 9, textColor: 60, cellPadding: { top: 2, bottom: 2, left: 0, right: 0 }, overflow: 'linebreak' },
     headStyles: { fontSize: 11, textColor: [34, 139, 34], fontStyle: 'normal' },
@@ -145,7 +147,7 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
       departamento: w.employeeDepartment || '-',
       tipo: mealTypeLabels[w.mealType],
       periodo: periodLabels[w.period] || w.period,
-      origem: w.isManual ? 'Manual' : 'QR Code',
+      origem: getWithdrawalSource(w),
       data: format(new Date(w.date), 'dd/MM/yyyy'),
       hora: format(new Date(w.date), 'HH:mm'),
     });
@@ -183,7 +185,8 @@ export async function exportToExcel(withdrawals: Withdrawal[], fileName: string 
   ], row);
 
   row = addSection('Por Origem', [
-    ['QR Code', withdrawals.filter(w => !w.isManual).length],
+    ['Facial', withdrawals.filter(w => w.isFacial).length],
+    ['QR Code', withdrawals.filter(w => !w.isManual && !w.isFacial).length],
     ['Entrada Manual', withdrawals.filter(w => w.isManual).length],
   ], row);
 

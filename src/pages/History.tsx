@@ -51,7 +51,8 @@ export default function History() {
     return withdrawals
       .filter((w) => {
         // Tab filter
-        if (activeTab === 'regular' && w.isManual) return false;
+        if (activeTab === 'facial' && !w.isFacial) return false;
+        if (activeTab === 'regular' && (w.isManual || w.isFacial)) return false;
         if (activeTab === 'manual' && !w.isManual) return false;
 
         if (dateRange.from && dateRange.to) {
@@ -83,6 +84,7 @@ export default function History() {
   }, [dateRange, mealTypeFilter, periodFilter, departmentFilter, deferredSearchTerm, activeTab, currentUnit]);
 
   const manualCount = useMemo(() => withdrawals.filter(w => w.isManual).length, [withdrawals]);
+  const facialCount = useMemo(() => withdrawals.filter(w => w.isFacial).length, [withdrawals]);
 
   const hasActiveFilters = searchTerm || dateRange.from || mealTypeFilter !== 'all' || periodFilter !== 'all' || departmentFilter !== 'all' || activeTab !== 'all';
 
@@ -101,7 +103,8 @@ export default function History() {
     dateTo: dateRange.to,
     mealType: mealTypeFilter,
     period: periodFilter,
-    isManual: activeTab === 'manual' ? true : activeTab === 'regular' ? false : ('all' as const),
+    isManual: activeTab === 'manual' ? true : activeTab === 'regular' || activeTab === 'facial' ? false : ('all' as const),
+    isFacial: activeTab === 'facial' ? true : activeTab === 'regular' ? false : undefined,
     department: departmentFilter,
     search: searchTerm,
   });
@@ -192,11 +195,11 @@ export default function History() {
           </div>
         </div>
 
-        {/* Tabs for Regular vs Manual */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full sm:w-auto">
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:inline-flex sm:w-auto">
             <TabsTrigger value="all" className="flex-1 sm:flex-none">Todas ({withdrawals.length})</TabsTrigger>
-            <TabsTrigger value="regular" className="flex-1 sm:flex-none">QR Code ({withdrawals.length - manualCount})</TabsTrigger>
+            <TabsTrigger value="facial" className="flex-1 sm:flex-none">Facial ({facialCount})</TabsTrigger>
+            <TabsTrigger value="regular" className="flex-1 sm:flex-none">QR ({withdrawals.length - manualCount - facialCount})</TabsTrigger>
             <TabsTrigger value="manual" className="flex-1 sm:flex-none gap-1">
               <UserSearch className="h-3.5 w-3.5" />
               Manuais ({manualCount})

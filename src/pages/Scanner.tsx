@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, AlertTriangle, UserSearch } from 'lucide-react';
+import { X, AlertTriangle, UserSearch, ScanFace } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { QRScanner } from '@/components/QRScanner';
 import { MealTypeSelector } from '@/components/MealTypeSelector';
@@ -17,7 +17,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useAdmin } from '@/contexts/AdminContext';
 import { useUnit } from '@/contexts/UnitContext';
 import { findEmployeeByQR } from '@/lib/qrMatching';
-import { Employee, MealType, Period, Withdrawal } from '@/types';
+import { useFaceReader } from '@/hooks/useFaceReader';
+import { findFaceMatch, readFaceProfiles } from '@/lib/faceProfiles';
+import { connectFaceTerminal, disconnectFaceTerminal, findRemoteFace, readFaceTerminal } from '@/lib/faceEnrollment';
+import { Employee, MealType, Period } from '@/types';
 import { isToday } from 'date-fns';
 
 // Universal QR codes - when scanned, open manual entry
@@ -63,12 +66,13 @@ export default function Scanner() {
   const [scannedEmployee, setScannedEmployee] = useState<Employee | null>(null);
   const [selectedMealType, setSelectedMealType] = useState<MealType | null>(null);
   const [isManualEntry, setIsManualEntry] = useState(false);
+  const [isFacialEntry, setIsFacialEntry] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [blockReason, setBlockReason] = useState('');
   
   const { employees, loading, refetch, getEmployeeById } = useEmployees();
   const { withdrawals, addWithdrawal } = useWithdrawals();
-  const { settings } = useAdmin();
+  const { settings, isAdmin } = useAdmin();
   const { currentUnit } = useUnit();
   const { toast } = useToast();
 
@@ -82,7 +86,7 @@ export default function Scanner() {
     return () => clearInterval(interval);
   }, [settings]);
 
-  const validateWithdrawal = useCallback((employee: Employee): { valid: boolean; reason: string } => {
+  const validateWithdrawal = useCallback((employee: Employee, facial = false): { valid: boolean; reason: string } => {
     // Always recalculate period at validation time for accuracy
     const livePeriod = getCurrentPeriod(settings);
     if (!employee.canWithdraw) {
@@ -98,7 +102,8 @@ export default function Scanner() {
       const periodName = livePeriod === 'morning' ? 'manhã' : 'tarde';
       return { valid: false, reason: `Funcionário não autorizado para o período da ${periodName}.` };
     }
-    if (settings.blockAfterWithdrawal) {
+    // Facial recognition always blocks a second withdrawal in the same period.
+    if (settings.blockAfterWithdrawal || facial) {
       const todayWithdrawals = withdrawals.filter(w => 
         w.employeeId === employee.id && 
         isToday(new Date(w.date)) &&
@@ -130,6 +135,7 @@ export default function Scanner() {
     }
     setScannedEmployee(employee);
     setIsManualEntry(true);
+    setIsFacialEntry(false);
     setStep('select-meal');
   }, [validateWithdrawal]);
 
@@ -167,12 +173,104 @@ export default function Scanner() {
       }
       setScannedEmployee(match.employee);
       setIsManualEntry(false);
+      setIsFacialEntry(false);
       setStep('select-meal');
     } else {
       setErrorMessage('Não foi possível identificar este QR Code. Tente novamente ou localize o funcionário pela entrada manual.');
       setStep('error');
     }
   }, [employees, validateWithdrawal]);
+
+  // --- Facial recognition on the same camera as the QR reader ---
+  const [cameraVideo, setCameraVideo] = useState<HTMLVideoElement | null>(null);
+  const [terminal, setTerminal] = useState(readFaceTerminal);
+  const [terminalBusy, setTerminalBusy] = useState(false);
+  const [terminalMessage, setTerminalMessage] = useState('');
+  const lastFace = useRef<string | null>(null);
+  const sharedVideo = useRef<HTMLVideoElement | null>(null);
+  const handleCameraVideo = useCallback((video: HTMLVideoElement | null) => {
+    if (!video) {
+      lastFace.current = null;
+      // The library throws on an abort even during intentional shutdown.
+      // Remove only that obsolete handler when our shared video is being released.
+      if (sharedVideo.current) sharedVideo.current.onabort = null;
+    }
+    sharedVideo.current = video;
+    setCameraVideo(video);
+  }, []);
+
+  const handleFace = async (descriptor: number[], signal: AbortSignal) => {
+    if (signal.aborted || isProcessingRef.current) return '';
+    let id: string | null;
+    if (terminal) {
+      if (Date.parse(terminal.expiresAt) <= Date.now()) return 'Ativação remota vencida. Peça a um administrador para reativar o terminal.';
+      id = await findRemoteFace(terminal, descriptor, signal).catch((error: unknown) => {
+        throw error instanceof Error ? error : new Error('Reconhecimento remoto indisponível.');
+      });
+    } else {
+      const stored = readFaceProfiles();
+      const profiles = Object.fromEntries(employees.filter(employee => stored[employee.id]).map(employee => [employee.id, stored[employee.id]]));
+      if (Object.keys(profiles).length === 0) return '';
+      id = findFaceMatch(descriptor, profiles);
+    }
+    if (signal.aborted || isProcessingRef.current || activeUnitRef.current !== currentUnit) return '';
+    const employee = employees.find(candidate => candidate.id === id);
+    if (!employee) {
+      lastFace.current = null;
+      return 'Rosto não reconhecido. Use o QR Code ou a entrada manual.';
+    }
+    // Two consecutive readings of the same person before releasing.
+    if (employee.id !== lastFace.current) {
+      lastFace.current = employee.id;
+      return 'Mantenha o rosto parado…';
+    }
+    lastFace.current = null;
+    isProcessingRef.current = true;
+    const validation = validateWithdrawal(employee, true);
+    setScannedEmployee(employee);
+    if (!validation.valid) {
+      setBlockReason(validation.reason);
+      setStep('blocked');
+      return '';
+    }
+    setIsManualEntry(false);
+    setIsFacialEntry(true);
+    setStep('select-meal');
+    return '';
+  };
+
+  const faceStatus = useFaceReader({
+    video: cameraVideo,
+    active: step === 'scanning' && !loading && employees.length > 0,
+    interval: terminal ? 900 : 400,
+    onDescriptor: (descriptor, signal) => handleFace(descriptor, signal).catch((error: unknown) => {
+      if (signal.aborted || activeUnitRef.current !== currentUnit) return '';
+      lastFace.current = null;
+      return terminal && error instanceof Error ? error.message : 'Não foi possível acessar os cadastros faciais. Use o QR Code.';
+    }),
+    onMiss: () => { lastFace.current = null; },
+  });
+
+  async function updateTerminal(disconnect: boolean) {
+    if (terminalBusy) return;
+    setTerminalBusy(true);
+    setTerminalMessage('');
+    try {
+      if (disconnect && terminal) {
+        await disconnectFaceTerminal(terminal);
+        setTerminal(null);
+        setTerminalMessage('Reconhecimento local ativado.');
+      } else {
+        setTerminal(await connectFaceTerminal());
+        setTerminalMessage('Reconhecimento por cadastro via link ativado.');
+      }
+      lastFace.current = null;
+    } catch (error) {
+      setTerminalMessage(error instanceof Error ? error.message : 'Não foi possível atualizar o terminal.');
+    } finally {
+      setTerminalBusy(false);
+    }
+  }
 
   const isSubmittingRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -185,8 +283,10 @@ export default function Scanner() {
     setScannedEmployee(null);
     setSelectedMealType(null);
     setIsManualEntry(false);
+    setIsFacialEntry(false);
     setErrorMessage('');
     setBlockReason('');
+    lastFace.current = null;
   }, [currentUnit]);
 
   const handleConfirmWithdrawal = async () => {
@@ -205,7 +305,7 @@ export default function Scanner() {
       const employee = await getEmployeeById(scannedEmployee.id);
       if (activeUnitRef.current !== currentUnit) return;
       setScannedEmployee(employee);
-      const validation = validateWithdrawal(employee);
+      const validation = validateWithdrawal(employee, isFacialEntry);
       if (!validation.valid) {
         setBlockReason(validation.reason);
         setStep('blocked');
@@ -219,6 +319,7 @@ export default function Scanner() {
         period: livePeriod,
         date: new Date(),
         isManual: isManualEntry,
+        isFacial: isFacialEntry && !isManualEntry,
         unit: currentUnit,
       });
 
@@ -233,7 +334,7 @@ export default function Scanner() {
 
       toast({
         title: 'Retirada registrada!',
-        description: `${scannedEmployee.name} - ${selectedMealType === 'bebida' ? 'Bebida' : selectedMealType === 'comestivel' ? 'Comestível' : 'Completo'}${isManualEntry ? ' (Manual)' : ''}`,
+        description: `${scannedEmployee.name} - ${selectedMealType === 'bebida' ? 'Bebida' : selectedMealType === 'comestivel' ? 'Comestível' : 'Completo'}${isManualEntry ? ' (Manual)' : isFacialEntry ? ' (Facial)' : ''}`,
       });
 
       setStep('success');
@@ -263,8 +364,10 @@ export default function Scanner() {
     setScannedEmployee(null);
     setSelectedMealType(null);
     setIsManualEntry(false);
+    setIsFacialEntry(false);
     setErrorMessage('');
     setBlockReason('');
+    lastFace.current = null;
   };
 
   const todayWithdrawalsCount = useMemo(() => 
@@ -311,12 +414,36 @@ export default function Scanner() {
               )}
 
 
-              <QRScanner onScan={handleScan} isActive={step === 'scanning' && !loading && employees.length > 0} />
+              <QRScanner onScan={handleScan} onVideo={handleCameraVideo} isActive={step === 'scanning' && !loading && employees.length > 0} />
+
+              <p role="status" className="flex min-h-5 items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+                <ScanFace aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
+                {faceStatus || 'Mostre o QR Code ou olhe para a câmera.'}
+              </p>
+
+              {isAdmin && (
+                <div className="space-y-2 rounded-xl border p-3">
+                  <p className="text-sm">
+                    {terminal ? 'Reconhecimento facial usando cadastros feitos por link.' : 'Ative este terminal para reconhecer rostos cadastrados por link.'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" disabled={terminalBusy} onClick={() => void updateTerminal(false)}>
+                      {terminal ? 'Renovar ativação remota' : 'Ativar cadastros por link'}
+                    </Button>
+                    {terminal && (
+                      <Button variant="ghost" size="sm" disabled={terminalBusy} onClick={() => void updateTerminal(true)}>
+                        Voltar aos cadastros locais
+                      </Button>
+                    )}
+                  </div>
+                  {terminalMessage && <p role="status" className="text-sm">{terminalMessage}</p>}
+                </div>
+              )}
 
               {/* Manual Entry Button */}
               <Button
                 variant="outline"
-                onClick={() => { setIsManualEntry(true); setStep('manual-entry'); }}
+                onClick={() => { isProcessingRef.current = true; lastFace.current = null; setIsFacialEntry(false); setIsManualEntry(true); setStep('manual-entry'); }}
                 className="w-full h-14 gap-3 border-dashed border-2 rounded-2xl text-base font-medium hover:bg-primary/5 hover:border-primary/40 transition-all"
                 disabled={loading || employees.length === 0}
               >
@@ -343,6 +470,14 @@ export default function Scanner() {
               exit={{ opacity: 0, y: -20 }}
               className="space-y-3"
             >
+              {isFacialEntry && !isManualEntry && (
+                <div className="flex items-center justify-center">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
+                    <ScanFace className="h-3 w-3" />
+                    Reconhecimento facial
+                  </span>
+                </div>
+              )}
               {isManualEntry && (
                 <div className="flex items-center justify-center">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
