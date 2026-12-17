@@ -45,11 +45,6 @@ export function saveFaceProfile(employeeId: string, samples: number[][]) {
     throw new Error('As amostras ficaram muito diferentes. Refaça as capturas girando a cabeça devagar.');
   }
   const profiles = readFaceProfiles();
-  for (const [id, reference] of Object.entries(profiles)) {
-    if (id !== employeeId && samples.some(sample => reference.some(other => faceDistance(sample, other) <= MAX_DISTANCE))) {
-      throw new Error('Este rosto se parece com outro cadastro deste terminal. Confira a matrícula e tente novamente.');
-    }
-  }
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...profiles, [employeeId]: samples }));
 }
 
