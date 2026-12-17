@@ -34,4 +34,4 @@
 - [x] Remover o bloco com texto e botões de ativação da tela do leitor; qualquer aparelho se ativa sozinho, sem PIN. A ativação é permanente, sem validade nem renovação, inclusive nas ativações antigas. 77 testes aprovados, conferência real no navegador e revisão independente sem achados.
 
 # Câmera do cadastro presencial no celular
-- [ ] Corrigir o toque em "Abrir câmera", centralizar a janela e eliminar a rolagem lateral da página de funcionários, mantendo a rolagem vertical e os cadastros existentes.
+- [x] Corrigir o toque em "Abrir câmera", centralizar a janela e eliminar a rolagem lateral da página de funcionários, mantendo a rolagem vertical e os cadastros existentes. 80 testes aprovados; abertura, fechamento, reabertura e cadastro por link conferidos com câmera simulada em 390 e 320 pixels, sem rolagem lateral. Validação com câmera física depende do aparelho do usuário.

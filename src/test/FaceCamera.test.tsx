@@ -60,5 +60,5 @@ it('mostra a permissão negada sem fingir que a câmera abriu', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Abrir câmera' }));
   await waitFor(() => expect(screen.getByText('Permita o acesso à câmera no navegador e tente novamente.')).toBeVisible());
   expect(screen.getByRole('button', { name: 'Abrir câmera' })).toBeVisible();
-  expect(screen.getByLabelText('Imagem da câmera')).not.toBeVisible();
+  expect((screen.getByLabelText('Imagem da câmera') as HTMLVideoElement).srcObject).toBeNull();
 });
