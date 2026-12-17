@@ -12,13 +12,24 @@ type Props = {
   samples: number[][];
   onSamples: (samples: number[][]) => void;
   expanded?: boolean;
-  startAutomatically?: boolean;
+  fullscreen?: boolean;
   onCameraEnabledChange?: (enabled: boolean) => void;
   /** The parent is already sending the captured angles, so the camera just reports it. */
   saving?: boolean;
 };
 
 const TICKS = 48;
+const posePrompts: Record<PoseTarget, string> = {
+  front: 'Olhe de frente para a câmera.',
+  left: 'Vire o rosto para a esquerda.',
+  right: 'Vire o rosto para a direita.',
+  up: 'Olhe para cima.',
+  down: 'Olhe para baixo.',
+};
+
+function nextPose(captured: Captured) {
+  return ALL_POSES.find(pose => !captured[pose]);
+}
 
 /** Angle of each direction on the ring, in degrees, clockwise from the right side of the preview. */
 const sectorCenter: Record<Exclude<PoseTarget, 'front'>, number> = { right: 0, down: 90, left: 180, up: 270 };
@@ -58,7 +69,7 @@ function orderedSamples(captured: Captured) {
   return ALL_POSES.flatMap(pose => captured[pose] ? [captured[pose]] : []);
 }
 
-export function FaceSamples({ samples, onSamples, expanded = false, startAutomatically = expanded, saving = false, onCameraEnabledChange }: Props) {
+export function FaceSamples({ samples, onSamples, expanded = false, fullscreen = false, saving = false, onCameraEnabledChange }: Props) {
   const [cameraAttempt, setCameraAttempt] = useState(0);
   const [captured, setCaptured] = useState<Captured>({});
   const [current, setCurrent] = useState<PoseTarget | null>(null);
@@ -94,7 +105,12 @@ export function FaceSamples({ samples, onSamples, expanded = false, startAutomat
   function capture(descriptor: number[], _signal: AbortSignal, pose: FacePose | null) {
     const progress = state.current;
     const target = classifyPose(pose, progress.frontPitch);
+    const next = nextPose(progress.captured);
     setCurrent(target);
+    if (fullscreen && next && target !== next) {
+      progress.candidate = null;
+      return posePrompts[next];
+    }
     if (!target) {
       progress.candidate = null;
       return progress.captured.front ? poseInstruction(progress.captured) : 'Olhe para a câmera com o rosto dentro do círculo.';
@@ -114,7 +130,9 @@ export function FaceSamples({ samples, onSamples, expanded = false, startAutomat
     }
     progress.candidate = null;
     if (progress.captured.front && !isEnrollmentSampleConsistent(descriptor, progress.captured.front)) {
-      return 'Não deu para capturar esse ângulo. Melhore a luz e gire a cabeça um pouco menos.';
+      return fullscreen && next
+        ? `${posePrompts[next]} Vá mais devagar.`
+        : 'Não deu para capturar esse ângulo. Melhore a luz e gire a cabeça um pouco menos.';
     }
     if (target === 'front' && pose) progress.frontPitch = pose.pitch;
     progress.captured = { ...progress.captured, [target]: descriptor };
@@ -123,11 +141,14 @@ export function FaceSamples({ samples, onSamples, expanded = false, startAutomat
       finish(progress.captured);
       return '';
     }
+    const following = nextPose(progress.captured);
+    if (fullscreen && following) return posePrompts[following];
     return poseInstruction(progress.captured);
   }
 
   const total = Object.keys(captured).length;
   const requiredDone = REQUIRED_POSES.every(pose => captured[pose]);
+  const next = nextPose(captured);
 
   if (samples.length > 0 && !expanded) {
     return (
@@ -140,31 +161,36 @@ export function FaceSamples({ samples, onSamples, expanded = false, startAutomat
 
   return (
     <>
-      <p className={expanded ? 'text-center text-base font-semibold sm:text-lg' : 'text-xs text-muted-foreground'}>
-        Olhe para a câmera e gire o rosto aos poucos, para os lados, para cima e para baixo, até o anel ficar verde.
-      </p>
-      <p className="text-center text-sm text-muted-foreground">{total} de {ALL_POSES.length} ângulos capturados</p>
+      {!fullscreen && (
+        <>
+          <p className={expanded ? 'text-center text-base font-semibold sm:text-lg' : 'text-xs text-muted-foreground'}>
+            Olhe para a câmera e gire o rosto aos poucos, para os lados, para cima e para baixo, até o anel ficar verde.
+          </p>
+          <p className="text-center text-sm text-muted-foreground">{total} de {ALL_POSES.length} ângulos capturados</p>
+        </>
+      )}
       <FaceCamera
         key={cameraAttempt}
-        startAutomatically={startAutomatically}
+        startAutomatically={expanded || fullscreen}
         expanded={expanded}
+        fullscreen={fullscreen}
         onEnabledChange={onCameraEnabledChange}
         pauseMessage={samples.length > 0
           ? (saving ? 'Salvando seu cadastro…' : `Rosto capturado em ${samples.length} ângulos.`)
           : undefined}
         onDescriptor={capture}
         onMiss={() => { state.current.candidate = null; setCurrent(null); }}
-        instruction={poseInstruction(captured)}
+        instruction={fullscreen && next ? posePrompts[next] : poseInstruction(captured)}
         scanInterval={250}
-        overlay={<PoseRing captured={captured} current={current} />}
+        overlay={<PoseRing captured={captured} current={fullscreen ? next ?? null : current} />}
       />
-      <div className="flex flex-wrap gap-2">
+      <div className={fullscreen ? 'absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex justify-center' : 'flex flex-wrap gap-2'}>
         {requiredDone && samples.length === 0 && (
-          <Button type="button" size="sm" onClick={() => finish(state.current.captured)}>
+          <Button type="button" size="sm" variant={fullscreen ? 'secondary' : 'default'} onClick={() => finish(state.current.captured)}>
             Concluir com {total} ângulos
           </Button>
         )}
-        {total > 0 && samples.length === 0 && (
+        {!fullscreen && total > 0 && samples.length === 0 && (
           <Button type="button" variant="ghost" size="sm" onClick={restart}>Reiniciar capturas</Button>
         )}
       </div>

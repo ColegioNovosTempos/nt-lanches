@@ -16,6 +16,7 @@ type Props = {
   /** Replaces the default face outline drawn over the camera image. */
   overlay?: ReactNode;
   expanded?: boolean;
+  fullscreen?: boolean;
   onEnabledChange?: (enabled: boolean) => void;
 };
 
@@ -47,7 +48,7 @@ async function requestCamera() {
   }
 }
 
-export function FaceCamera({ startAutomatically = false, pauseMessage, onDescriptor, onMiss, instruction, scanInterval = 350, overlay, expanded = false, onEnabledChange }: Props) {
+export function FaceCamera({ startAutomatically = false, pauseMessage, onDescriptor, onMiss, instruction, scanInterval = 350, overlay, expanded = false, fullscreen = false, onEnabledChange }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const resumeReading = useRef<(() => void) | null>(null);
   const options = useRef({ onDescriptor, onMiss, pauseMessage, scanInterval });
@@ -180,33 +181,46 @@ export function FaceCamera({ startAutomatically = false, pauseMessage, onDescrip
     setEnabled(!enabled);
   }
 
+  const prompt = (ready && pauseMessage) || status || instruction || 'Posicione o rosto na câmera.';
+  const showToggle = !startAutomatically || !enabled;
+  const videoSize = fullscreen ? 'h-full w-full object-cover object-center' : `${enlarged ? 'h-full w-full' : 'aspect-[4/3] max-h-72 w-full'} object-contain`;
+
   return (
-    <div className={`space-y-3 rounded-2xl border border-border bg-card ${enlarged ? 'p-2 sm:p-3' : 'p-4'}`}>
-      <p role="status" className={`min-h-5 text-center text-sm ${pauseMessage ? 'font-semibold text-success' : 'text-muted-foreground'}`}>
-        {(ready && pauseMessage) || status || instruction || 'Posicione o rosto na câmera.'}
-      </p>
-      <div className={`relative overflow-hidden rounded-xl bg-muted ${enlarged ? 'h-[60dvh] min-h-72' : ''}`}>
+    <div className={fullscreen ? 'absolute inset-0 bg-black' : `space-y-3 rounded-2xl border border-border bg-card ${enlarged ? 'p-2 sm:p-3' : 'p-4'}`}>
+      {!fullscreen && (
+        <p role="status" className={`min-h-5 text-center text-sm ${pauseMessage ? 'font-semibold text-success' : 'text-muted-foreground'}`}>
+          {prompt}
+        </p>
+      )}
+      <div className={fullscreen ? 'absolute inset-0 overflow-hidden' : `relative overflow-hidden rounded-xl bg-muted ${enlarged ? 'h-[60dvh] min-h-72' : ''}`}>
         <video
           ref={videoRef}
           muted
           playsInline
-          className={`${enlarged ? 'h-full w-full' : 'aspect-[4/3] max-h-72 w-full'} -scale-x-100 object-contain ${ready ? '' : 'hidden'}`}
+          className={`-scale-x-100 ${videoSize} ${ready ? '' : 'hidden'}`}
           aria-label="Imagem da câmera"
         />
         {ready ? (overlay ?? (
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-[28%] inset-y-[14%] rounded-[40%] border-2 border-white/75" />
-        )) : (
+        )) : !fullscreen && (
           <div aria-hidden="true" className={`flex items-center justify-center ${enlarged ? 'h-full' : 'h-32'}`}>
             <ScanFace className="h-12 w-12 text-primary" />
           </div>
         )}
       </div>
-      {(!startAutomatically || !enabled) && (
-        <Button type="button" variant={enabled ? 'outline' : 'default'} onClick={toggleCamera} className="h-12 w-full gap-2 text-base sm:h-10 sm:text-sm">
-          <Camera className="h-4 w-4" />
-          {enabled ? (ready ? 'Fechar câmera' : 'Abrindo câmera…') : 'Abrir câmera'}
-        </Button>
-      )}
+      {(fullscreen || showToggle) && <div className={fullscreen ? 'absolute inset-x-4 top-[64%] z-10 mx-auto flex max-w-sm -translate-y-1/2 flex-col items-center gap-3 text-center' : undefined}>
+        {fullscreen && (
+          <p role="status" className="rounded-2xl bg-black/80 px-4 py-2 text-base font-semibold text-white sm:text-lg">
+            {prompt}
+          </p>
+        )}
+        {showToggle && (
+          <Button type="button" variant={enabled ? 'outline' : 'default'} onClick={toggleCamera} className={fullscreen ? 'gap-2' : 'h-12 w-full gap-2 text-base sm:h-10 sm:text-sm'}>
+            <Camera aria-hidden="true" className="h-4 w-4" />
+            {enabled ? (ready ? 'Fechar câmera' : 'Abrindo câmera…') : 'Abrir câmera'}
+          </Button>
+        )}
+      </div>}
     </div>
   );
 }
