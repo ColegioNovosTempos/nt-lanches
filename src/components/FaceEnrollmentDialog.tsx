@@ -27,6 +27,7 @@ export function FaceEnrollmentDialog({ employee, onClose, checkEmployee }: Props
   const [working, setWorking] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [message, setMessage] = useState('');
+  const [cameraOpen, setCameraOpen] = useState(false);
   const alive = useRef(false);
 
   useEffect(() => {
@@ -57,7 +58,7 @@ export function FaceEnrollmentDialog({ employee, onClose, checkEmployee }: Props
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !working) onClose(); }}>
-      <DialogContent className="flex h-[100dvh] w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:h-auto sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:rounded-2xl sm:border">
+      <DialogContent className={`flex h-[100dvh] w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:h-auto sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] ${cameraOpen ? 'sm:max-w-5xl' : 'sm:max-w-lg'} sm:rounded-2xl sm:border`}>
         <DialogHeader className="shrink-0 border-b px-4 py-4 pr-12 text-left sm:px-6">
           <DialogTitle>Cadastro facial</DialogTitle>
           <DialogDescription className="break-words">{employee.name} · Matrícula {employee.registration}</DialogDescription>
@@ -73,7 +74,7 @@ export function FaceEnrollmentDialog({ employee, onClose, checkEmployee }: Props
           {message && <p role="status" className="text-sm">{message}</p>}
           {!enrollment.error && (
             <>
-              <FaceSamples samples={samples} onSamples={setSamples} />
+              <FaceSamples samples={samples} onSamples={setSamples} onCameraEnabledChange={setCameraOpen} />
               {hasEnoughSamples(samples) && (
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => void updateProfile(false)} disabled={working}>

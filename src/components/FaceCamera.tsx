@@ -16,6 +16,7 @@ type Props = {
   /** Replaces the default face outline drawn over the camera image. */
   overlay?: ReactNode;
   expanded?: boolean;
+  onEnabledChange?: (enabled: boolean) => void;
 };
 
 function cameraErrorName(error: unknown) {
@@ -46,7 +47,7 @@ async function requestCamera() {
   }
 }
 
-export function FaceCamera({ startAutomatically = false, pauseMessage, onDescriptor, onMiss, instruction, scanInterval = 350, overlay, expanded = false }: Props) {
+export function FaceCamera({ startAutomatically = false, pauseMessage, onDescriptor, onMiss, instruction, scanInterval = 350, overlay, expanded = false, onEnabledChange }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const resumeReading = useRef<(() => void) | null>(null);
   const options = useRef({ onDescriptor, onMiss, pauseMessage, scanInterval });
@@ -55,6 +56,11 @@ export function FaceCamera({ startAutomatically = false, pauseMessage, onDescrip
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState('');
   const present = useIsPresent();
+  const enlarged = expanded || enabled;
+
+  useEffect(() => {
+    onEnabledChange?.(enabled);
+  }, [enabled, onEnabledChange]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -175,22 +181,22 @@ export function FaceCamera({ startAutomatically = false, pauseMessage, onDescrip
   }
 
   return (
-    <div className={`space-y-3 rounded-2xl border border-border bg-card ${expanded ? 'p-2 sm:p-3' : 'p-4'}`}>
+    <div className={`space-y-3 rounded-2xl border border-border bg-card ${enlarged ? 'p-2 sm:p-3' : 'p-4'}`}>
       <p role="status" className={`min-h-5 text-center text-sm ${pauseMessage ? 'font-semibold text-success' : 'text-muted-foreground'}`}>
         {(ready && pauseMessage) || status || instruction || 'Posicione o rosto na câmera.'}
       </p>
-      <div className={`relative overflow-hidden rounded-xl bg-muted ${expanded ? 'h-[60dvh] min-h-72' : ''}`}>
+      <div className={`relative overflow-hidden rounded-xl bg-muted ${enlarged ? 'h-[60dvh] min-h-72' : ''}`}>
         <video
           ref={videoRef}
           muted
           playsInline
-          className={`${expanded ? 'h-full w-full' : 'aspect-[4/3] max-h-72 w-full'} -scale-x-100 object-contain ${ready ? '' : 'hidden'}`}
+          className={`${enlarged ? 'h-full w-full' : 'aspect-[4/3] max-h-72 w-full'} -scale-x-100 object-contain ${ready ? '' : 'hidden'}`}
           aria-label="Imagem da câmera"
         />
         {ready ? (overlay ?? (
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-[28%] inset-y-[14%] rounded-[40%] border-2 border-white/75" />
         )) : (
-          <div aria-hidden="true" className={`flex items-center justify-center ${expanded ? 'h-full' : 'h-32'}`}>
+          <div aria-hidden="true" className={`flex items-center justify-center ${enlarged ? 'h-full' : 'h-32'}`}>
             <ScanFace className="h-12 w-12 text-primary" />
           </div>
         )}
