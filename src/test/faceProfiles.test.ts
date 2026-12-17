@@ -18,14 +18,19 @@ describe('cadastros faciais', () => {
     expect(findFaceMatch([NaN], profiles)).toBeNull();
   });
 
-  it('grava, recusa um cadastro semelhante em outra matrícula e remove os dados locais', () => {
-    const sample = descriptor(0);
-    const samples = [sample, sample, sample];
-    saveFaceProfile('ana', samples);
-    expect(() => saveFaceProfile('joao', samples)).toThrow('outro cadastro');
-    expect(readFaceProfiles()).toEqual({ ana: samples });
+  it('salva matrículas distintas mesmo com amostras próximas e recusa leituras ambíguas', () => {
+    const ana = [descriptor(0), descriptor(0.1), descriptor(0.2)];
+    const joao = [descriptor(0.4), descriptor(0.5), descriptor(0.6)];
+
+    saveFaceProfile('ana', ana);
+    saveFaceProfile('joao', joao);
+    expect(readFaceProfiles()).toEqual({ ana, joao });
+    expect(findFaceMatch(ana[0], readFaceProfiles())).toBe('ana');
+    expect(findFaceMatch(joao[0], readFaceProfiles())).toBe('joao');
+    expect(findFaceMatch(descriptor(0.3), readFaceProfiles())).toBeNull();
+
     removeFaceProfile('ana');
-    expect(readFaceProfiles()).toEqual({});
+    expect(readFaceProfiles()).toEqual({ joao });
   });
 
   it('aceita variação entre capturas sem afrouxar o reconhecimento na retirada', () => {
